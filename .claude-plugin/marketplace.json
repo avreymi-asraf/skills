@@ -1,0 +1,74 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "avreymi-skills",
+  "owner": {
+    "name": "avreymi-asraf",
+    "url": "https://github.com/avreymi-asraf"
+  },
+  "metadata": {
+    "description": "Agent skills for coding, research, agent systems and operations. Each plugin bundles the skills of one category from skills/.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "development-skills",
+      "description": "Code clarity, tool-first research code, notebook observability, operational scripts, task runners and testing.",
+      "source": "./",
+      "strict": false,
+      "category": "development",
+      "skills": [
+        "./skills/coding-principles",
+        "./skills/code-as-tools",
+        "./skills/notebook-observability",
+        "./skills/scripts",
+        "./skills/tasks",
+        "./skills/testing"
+      ]
+    },
+    {
+      "name": "research-skills",
+      "description": "Experiment labs, cortex knowledge bases, QA dataset curation, Gemini deep research, PDF to Markdown and primary-source investigations.",
+      "source": "./",
+      "strict": false,
+      "category": "research",
+      "skills": [
+        "./skills/cortex",
+        "./skills/experiment-lab",
+        "./skills/create-qa-spectrum",
+        "./skills/gemini-deep-research",
+        "./skills/pdf-to-markdown-mcp",
+        "./skills/politics-investigator"
+      ]
+    },
+    {
+      "name": "agent-systems-skills",
+      "description": "Improve and audit agents and skills, grow autonomous agent systems, build MCP tools, project-local agent setups, OpenCode hooks and chat replay parsing.",
+      "source": "./",
+      "strict": false,
+      "category": "agents",
+      "skills": [
+        "./skills/agent-and-skill-improvement",
+        "./skills/audit-agent-context",
+        "./skills/grow-autonomy",
+        "./skills/manage-skills",
+        "./skills/manage-mcp",
+        "./skills/project-agent-systems",
+        "./skills/opencode-runtime-hooks",
+        "./skills/chatreplay"
+      ]
+    },
+    {
+      "name": "operations-skills",
+      "description": "Interactive architecture maps, Jira workflows, Google Colab runtimes and HUJI Slurm clusters.",
+      "source": "./",
+      "strict": false,
+      "category": "operations",
+      "skills": [
+        "./skills/architecture-map",
+        "./skills/jira-workflow",
+        "./skills/colab-cli",
+        "./skills/huji-slurm"
+      ]
+    }
+  ]
+}
