@@ -8,25 +8,57 @@ These skills provide structured workflows, MCP tool wrappers, best practices, an
 
 ## Installation & Usage
 
+### Claude Code plugin marketplace
+
+This repo is a Claude Code plugin marketplace. Each plugin bundles the skills of one category:
+
+| Plugin | Skills |
+| :--- | :--- |
+| `development-skills` | coding-principles, code-as-tools, notebook-observability, scripts, tasks, testing |
+| `research-skills` | cortex, experiment-lab, create-qa-spectrum, gemini-deep-research, pdf-to-markdown-mcp, politics-investigator |
+| `agent-systems-skills` | agent-and-skill-improvement, audit-agent-context, grow-autonomy, manage-skills, manage-mcp, project-agent-systems, opencode-runtime-hooks, chatreplay |
+| `operations-skills` | architecture-map, jira-workflow, colab-cli, huji-slurm |
+
+Add the marketplace once, then install the plugins you want:
+
+```
+/plugin marketplace add avreymi-asraf/skills
+/plugin install development-skills@avreymi-skills
+/plugin install research-skills@avreymi-skills
+/plugin install agent-systems-skills@avreymi-skills
+/plugin install operations-skills@avreymi-skills
+```
+
+Or in one step (Claude Code 2.1.275 or later):
+
+```
+/plugin install development-skills --marketplace avreymi-asraf/skills
+/plugin install research-skills --marketplace avreymi-asraf/skills
+/plugin install agent-systems-skills --marketplace avreymi-asraf/skills
+/plugin install operations-skills --marketplace avreymi-asraf/skills
+```
+
+Plugin skills are namespaced, e.g. `/research-skills:cortex add <source>`.
+
 ### 1. Install via Skills CLI (`npx skills`)
 
 Install skills directly into your local project:
 
 ```bash
 # Add skills interactively
-npx skills add avrymi-asraf/agent-skills
+npx skills add avreymi-asraf/skills
 
 # List all available skills in this repo
-npx skills add avrymi-asraf/agent-skills --list
+npx skills add avreymi-asraf/skills --list
 
 # Install a specific skill (e.g. cortex)
-npx skills add avrymi-asraf/agent-skills --skill cortex
+npx skills add avreymi-asraf/skills --skill cortex
 
 # Install multiple specific skills
-npx skills add avrymi-asraf/agent-skills --skill cortex code-as-tools coding-principles
+npx skills add avreymi-asraf/skills --skill cortex code-as-tools coding-principles
 
 # Install all skills non-interactively
-npx skills add avrymi-asraf/agent-skills --all
+npx skills add avreymi-asraf/skills --all
 ```
 
 ### 2. Global Installation
@@ -34,7 +66,7 @@ npx skills add avrymi-asraf/agent-skills --all
 Install globally to make skills available across all projects on your machine:
 
 ```bash
-npx skills add avrymi-asraf/agent-skills -g
+npx skills add avreymi-asraf/skills -g
 ```
 
 ### 3. Target Specific Agents
@@ -42,7 +74,7 @@ npx skills add avrymi-asraf/agent-skills -g
 Specify which agent environment to install to (e.g. Claude Code, Cursor, OpenCode, Codex):
 
 ```bash
-npx skills add avrymi-asraf/agent-skills --agent claude-code cursor
+npx skills add avreymi-asraf/skills --agent claude-code cursor
 ```
 
 ---
@@ -81,11 +113,15 @@ npx skills add avrymi-asraf/agent-skills --agent claude-code cursor
 
 ## Repository Structure
 
+The repo holds only skills. Every skill lives in `skills/<name>/SKILL.md`; the marketplace points its plugins at those folders, so nothing is duplicated. When adding a skill, list it in both `.claude-plugin/marketplace.json` and `skills.sh.json`.
+
 ```text
 .
 ├── README.md
 ├── LICENSE
-├── skills.sh.json
+├── skills.sh.json            # groupings for skills.sh
+├── .claude-plugin/
+│   └── marketplace.json      # Claude Code marketplace: one plugin per category
 └── skills/
     ├── agent-and-skill-improvement/
     ├── architecture-map/

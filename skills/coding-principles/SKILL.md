@@ -1,6 +1,6 @@
 ---
 name: coding-principles
-description: Fundamental principles for code clarity, naming uniformity, live execution, and clean architecture.
+description: Fundamental principles for code clarity, naming uniformity, live execution, clean architecture, and unified tool interfaces (CLI, REST, MCP).
 ---
 Coding principles.
 Code is the way to communicate with the machine, it is critical that it be clear to a person who enters from the outside.
@@ -16,3 +16,8 @@ This is a research and development project, it is critical that it be clean. The
 We will always strive for there to be only one clear and direct way to use the code. We will only deviate from this when necessary.
 Observability and Ground Truth Execution: Never substitute real logic or live execution with hardcoded mock data in notebooks, exploration scripts, or evaluation workflows. Every data transformation must run through the real code path so that changes to models, prompts, parameters, or algorithms immediately produce observable results.
 Integration & CLI Testing Over Unit Tests: Prioritize testing via live CLI commands, end-to-end integration tests, and real interactive tool executions. Do not create or run isolated, trivial unit tests (`pytest`, `unittest`).
+
+## References
+- [tool-interfaces.md](references/tool-interfaces.md) — Read when building standalone operational tools or services exposed over CLI, REST, or MCP (for research/notebook code, use `code-as-tools` instead).
+- [standard-examples.md](references/standard-examples.md) — Reference code examples showing the expected standard (starting with the `uv` stdio MCP server template).
+- [ponytail.md](references/ponytail.md) — Minimalism ladder: avoid unnecessary code, abstractions, and boilerplate.
