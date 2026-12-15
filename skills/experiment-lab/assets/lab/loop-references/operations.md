@@ -72,7 +72,7 @@ One log entry per round, appended to `notes/$E/log.md`:
 * **For the lab:** [None, or one item per line:]
   * `lesson` — [one sentence] — anchor: commit `<sha>`, run `02-held-out` — conditions: [model, data and split, what was fixed]
   * `source` — [one sentence] — anchor: [link], [the place in it; the words themselves when the wording or a number matters] — conditions: [the source's own setting]
-  * `correction` — [one sentence] — anchor: `claims/<claim>`, and the evidence — conditions: [...]
+  * `correction` — [one sentence] — anchor: `claims/<category>#<claim-id>`, and the evidence — conditions: [...]
   * `question` — [what is missing and why it matters] — continuing under: [the assumption]
 * **Signal:** working | ready | failed | blocked
 ```
@@ -141,7 +141,7 @@ Commit code, log and plan together and push after every round that matters.
      * **Evaluation:** [metrics and evaluation version; against the baseline, same version or not | not run, because ...]
      * **Conclusions:** [what this try shows about the experiment's idea, and what it does not show]
      * **Answers:** [answers to the try's `question` notes, each with who answered | none asked]
-     * **Written to the lab:** [claims by file name; topic pages, gaps, journal lines changed | nothing]
+     * **Written to the lab:** [claims, each by its link; topic pages, gaps, journal lines changed | nothing]
      * **Notes read up to:** `3f9a2c1`
      ```
    - The cortex, one change per note, by kind (forms and statuses: `cortex/profile.md`):

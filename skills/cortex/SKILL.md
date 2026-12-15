@@ -29,7 +29,7 @@ One skill carries every operation. Invoked with arguments, the first word names 
 
 ```
 pages       the fusion: what is understood about an idea    rewritten freely; link to the claims they rest on
-claims      small units of knowledge, one sentence each     name their sources, the place in each, and how strong that is
+claims      small units of knowledge, one sentence each     kept together by category; name their sources, the place in each, how strong
 sources     raw originals, and an extract of each           a stored text is never edited
 questions   what the cortex wants to know and does not      open until something answers them
 ```
@@ -53,7 +53,7 @@ A profile says:
 1. **What the cortex is for**: its purpose, and the research questions it has to serve, in the owner's words. They are the test for what is worth writing, and this is the one place they are written.
 2. **Sources**: the kinds of source this cortex takes and what each is worth here (a paper reports; an experiment of ours was observed; a witness testified; the user told us). Whether a claim must quote its source: yes where the wording is the substance (law, halakha, testimony).
 3. **Claims**: what counts as new here, and the conditions every claim must carry (a date; a model and a dataset; who said it).
-4. **Pages**: the page types (concept, method, comparison; or person, institution, affair; or component, finding) and the areas the index is divided into.
+4. **Pages**: the page types (concept, method, comparison; or person, institution, affair; or component, finding) and the areas the index is divided into, which are also the categories the claims are kept by.
 5. **Moments**: when `verify` runs, and what calls for a `consolidate`.
 
 `/cortex init` creates this layout and a profile from [Templates](references/templates.md). Section 1 is the owner's: ask them. A guess there steers every later write.
@@ -65,8 +65,8 @@ A profile says:
 │   └── extract/<source-id>.md  # one per source: our notes, then the source's text
 └── cortex/
     ├── profile.md
-    ├── index.md                # the map: one line per page and open question, by area
-    ├── claims/
+    ├── index.md                # the map: one line per page, claims file and open question, by area
+    ├── claims/<category>.md    # the claims, kept together by category
     ├── pages/
     └── questions/
 ```
@@ -92,25 +92,24 @@ A long copyrighted text stays out of a public repo: store the passages the claim
 
 ## Claims
 
-A claim is one sentence that can be true or false, in a file of its own under `claims/`. The sentence is the title.
+A claim is one sentence that can be true or false. Claims are kept together by category: one file per category under `claims/`, one short block per claim, so that reading what the cortex holds on a subject means opening one file. A category is usually an area of the index.
 
 ```md
 ---
-type: claim
-status: checked
-created: 2026-11-11
-description: PPO vs GRPO, convergence speed, reward collapse, Search-R1
+type: claims
 ---
-# In Search-R1's training runs, GRPO converged faster than PPO but collapsed in reward after many steps, while PPO stayed stable.
+# RL algorithms for search agents
 
-## Basis
-One paper, reporting its own runs. Nobody independent has repeated it.
-- [[sources/search-r1]], section 5.1 — both observations, on training reward
-  > GRPO leads to reward collapse after training for many steps, whereas PPO remains stable.
-
-## Conditions
-Qwen2.5 3B and 7B, NQ and HotpotQA, training reward (not evaluation EM). Published 2025-03.
+## grpo-reward-collapses
+In Search-R1's training runs, GRPO's reward collapsed after many training steps, while PPO stayed stable.
+- status: checked
+- basis: One paper, reporting its own runs. Nobody independent has repeated it.
+  - [[sources/search-r1]], section 5.1
+    > GRPO leads to reward collapse after training for many steps, whereas PPO remains stable.
+- conditions: Qwen2.5 3B and 7B; NQ and HotpotQA; training reward, not evaluation EM. Published 2025-03.
 ```
+
+The heading is the claim's id: a few words, not changed once something links to it. A page links to one claim as `[[claims/rl-algorithms#grpo-reward-collapses]]`.
 
 - **Atomic.** One thing that can be wrong. If "and" joins two things that could be false separately, write two claims.
 - **Worth keeping.** Not trivial, and new to this cortex. The test: would it change how a page is written, or how one of the profile's questions is answered? What every source in the field repeats and its reader already knows is not a claim.
@@ -122,7 +121,7 @@ Qwen2.5 3B and 7B, NQ and HotpotQA, training reward (not evaluation EM). Publish
 
 **Changing a claim.** While it is a draft, it is corrected in place, or deleted. Once checked, pages rest on its wording, so any change to its sentence, conditions or basis makes it a draft again, and whoever changes it reads the pages that link to it (`cortex.py links`). Three cases come up:
 
-- *It did not hold* (an error, an artifact, a retraction): set `withdrawn`, add a `## Withdrawn` section with the date and the reason, and keep the file, so that what did not hold is not written again.
+- *It did not hold* (an error, an artifact, a retraction): set `status: withdrawn`, add a `withdrawn:` line with the date and the reason, and leave the claim where it is, so that what did not hold is not written again.
 - *Another claim says the same thing*, or says it more exactly: keep the better one, move the other's sources into its basis, delete the other, and point every link at the one kept.
 - *Two claims cannot both be true under the same conditions, and nothing says which*: both stay, and a question is written ([Questions]).
 
@@ -132,7 +131,7 @@ A page is the fusion: what the cortex understands about one idea, entity or ques
 
 - **It is about an idea, never about a source.** A page that follows one source is that source's claims in worse form.
 - **It explains, weighs and concludes.** It says what is known, on what, where sources differ and why, what follows, and what nobody knows. Reasoning beyond the claims is wanted; word it as reasoning.
-- **It links to the claims it rests on**, wherever a reader would ask "says who?": `... collapses after many steps ([[claims/grpo-converges-faster-...]])`. The links are how a withdrawn claim finds the pages it affected, and how an answer reaches its sources.
+- **It links to the claims it rests on**, wherever a reader would ask "says who?": `... collapses after many steps ([[claims/rl-algorithms#grpo-reward-collapses]])`. The links are how a withdrawn claim finds the pages it affected, and how an answer reaches its sources.
 - **It carries the weight of its basis, and the date.** "Two papers report" and "we saw" are different sentences. What was true of a moment is written with that moment.
 - **It is rewritten**, not appended to, whenever understanding changes. Create a page when several claims meet on an idea no page holds; merge pages that say one thing; split a page that answers independent questions.
 
@@ -173,11 +172,11 @@ Return the "Cortex update" report and nothing else.
 
 `/cortex add <source>`: one source in. With no argument, take the next source no claim rests on yet (`cortex.py check` lists them). **`add` is local**: it touches what this source touches, and reorganizes nothing. That keeps it cheap, and lets several run at once.
 
-1. **Orient.** Read `profile.md`, then `index.md`, then the pages this source will touch and the claims they link to. `cortex.py claims --grep <term>` and a plain search over `claims/` find more. Knowing what the cortex already holds is your work, and it is most of the work in a cortex that has grown.
+1. **Orient.** Read `profile.md`, then `index.md`, then the claims files of the categories this source will touch, and their pages. `cortex.py claims --grep <term>` and a plain search over `claims/` find more. Knowing what the cortex already holds is your work, and it is most of the work in a cortex that has grown.
 2. **Store** the raw original and the text ([Sources]), and write the extract's header and Notes. If no route gives the text, write the lead and stop.
 3. **Draw the claims.** Read the whole text, then decide what in it is worth keeping, as [Claims] defines it. For each:
    - *The cortex already holds it*: add this source, with its place, to that claim's basis, and rewrite the words about its strength. The claim becomes a `draft`.
-   - *It is new*: a claim file, `status: draft`.
+   - *It is new*: a block at the end of its category's file, `status: draft`. Where no category fits, a new file, with its line in the index. Several `add`s may write to one file; a merge conflict there is settled by keeping both blocks.
    - *It cannot hold together with a claim the cortex has*: write it, then follow the three cases in [Claims].
 4. **Fuse, locally.** Where a claim changes what an existing page says, change that part of the page and link the claim. Create no page and move nothing: a claim that fits no page yet waits, and `consolidate` will place it.
 5. **Check.** `cortex.py check` must pass. Then [Verify] for the drafts: start the verifier if you can, list it under Pending if you cannot.
@@ -194,7 +193,7 @@ Report what was kept, what it changed, the questions it opened and what is pendi
    ```
    Load the `cortex` skill and carry out `verify` in the cortex at <path>. You wrote none of these claims.
    `uv run <this-skill>/scripts/cortex.py claims --status draft` lists them. For each, open the claim and
-   each source it names, at the place it names, and nothing else. Return one line per claim: file, verdict, reason.
+   each source it names, at the place it names, and nothing else. Return one line per claim: claim, verdict, reason.
    ```
 
    The verifier judges two things. Do the sources, at those places, carry the sentence under its conditions? `holds`; `narrower` (they carry less: weaker, another scope, fewer conditions; say what they do carry); or `not there`. And do the words of the basis say fairly how strong it is: is a source called first-hand really so, are two sources called independent really so (the Notes of each extract say where it got its information)? For a source that is not text, the verifier opens the raw original, not only its description.
@@ -229,9 +228,9 @@ Do not grow the cortex silently: when the task was only a question, answer it an
 1. **Take stock.** `cortex.py check` and `cortex.py claims --unplaced`; then the index, to choose the area.
 2. **Place.** Each claim that sits in no page: which page does it change? Revise that page. Where several claims meet on an idea no page holds, create the page.
 3. **Reshape.** Merge pages that say one thing under two names. Split a page that answers independent questions. Dissolve a page that follows one source into the pages of its ideas. Rewrite a page its claims have moved past, or one that states an old moment as the present.
-4. **Tidy the claims.** Two that say the same thing become one ([Claims]). Two that cannot both hold, with no question between them, get one. A page that rests on a withdrawn claim is corrected. A claim you changed becomes a draft.
+4. **Tidy the claims.** Two that say the same thing become one ([Claims]). A category whose file is too long to read in one go is divided, and the links follow. Two that cannot both hold, with no question between them, get one. A page that rests on a withdrawn claim is corrected. A claim you changed becomes a draft.
 5. **Questions.** Mark the ones the claims now answer and fold the answer into its page. Write the ones an area's thinness raises.
-6. **Index.** One line per page and open question, by area. An area whose list has grown too long to read gets an index page of its own, linked from `index.md`.
+6. **Index.** One line per page, claims file and open question, by area. An area whose list has grown too long to read gets an index page of its own, linked from `index.md`.
 7. **Across areas.** Look for the connection nobody asked about: two pages in different areas that bear on each other. That is the fusion a single `add` cannot see.
 8. **Have the pages checked.** A page is checked like a claim: by an agent that did not write it. Before the area is committed, start a fresh agent with the page-check brief in [Quality gate](references/quality-gate.md). It reads every page of the area against the claims the page links, and nothing else, and returns each sentence that does not follow from them: it says more than its claim, gives it more weight than its basis has, states a fact no claim carries, or concludes what the claims do not support. Correct each page to what its claims carry. A fact the page needs and no claim carries leaves the page and becomes a question. If you cannot start the agent, the check is Pending ([Who-does-what]).
 
@@ -250,8 +249,8 @@ uv run <this-skill>/scripts/cortex.py links  <node>
 ```
 
 - `store` puts a source's text under `## Text` of its extract exactly as it was given, creating the extract with an empty header when there is none. It refuses to replace stored text; `--more` adds to it. `--compare` reads a second copy and names each stored passage the copy lacks.
-- `check` fails on: a `[[link]]` that leads nowhere; a claim with no valid status, no source in its basis, no place named in a source, or no words about the basis; quoted words that are not in the source's stored text (whitespace, hyphens, typography, accents and niqqud are ignored, `[...]` marks an omission); a claim that rests on a lead; a `withdrawn` claim with no `## Withdrawn` section; a stored text that was changed or removed after it was first committed (git is the record). It lists, without failing: pages that rest on a withdrawn claim, pages and questions in no index, sources no claim rests on (the backlog of `add`), and leads. Its last lines count the drafts that wait for `verify` and the claims in no page that wait for `consolidate`. `--strict` fails on the listed items too.
-- `claims` prints the claims as a table: by status, by a word in the sentence or description, by source, or only those in no page.
+- `check` fails on: a `[[link]]` that leads nowhere or names no claim; a claim with no valid status, no sentence, no source in its basis, no place named in a source, no words about the basis, or no conditions; quoted words that are not in the source's stored text (whitespace, hyphens, typography, accents and niqqud are ignored, `[...]` marks an omission); a claim that rests on a lead; a `withdrawn` claim with no `withdrawn:` line; a stored text that was changed or removed after it was first committed (git is the record). It lists, without failing: pages that rest on a withdrawn claim, pages, claims files and questions in no index, sources no claim rests on (the backlog of `add`), and leads. Its last lines count the drafts that wait for `verify` and the claims in no page that wait for `consolidate`. `--strict` fails on the listed items too.
+- `claims` prints the claims as a table: by status, by a word in the sentence, by source, or only those in no page. `links claims/<category>#<claim-id>` shows what rests on one claim.
 - `links <node>` prints what a node points to and what points to it. A source works too: `links sources/<source-id>` lists the claims that rest on it.
 
 ## Connecting-Skills

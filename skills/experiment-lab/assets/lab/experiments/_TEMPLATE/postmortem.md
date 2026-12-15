@@ -13,10 +13,10 @@
 [The mechanism. Cite lab step records, and through them rounds of a try's log and specific cases or traces.]
 
 ## 3. What Went Into the Cortex and the Journal
-* **Claims from this experiment:** [Each one by file name: kept, with its basis rewritten to what the whole experiment showed, or withdrawn, and why. None may stay interim. The claim that states the final conclusion, if the idea ran cleanly. Older claims this experiment's result disagrees with, and what happened to each: a gap, withdrawn, or joined with a claim that says the same thing.]
+* **Claims from this experiment:** [Each one by its link (`claims/<category>#<claim-id>`): kept, with its basis rewritten to what the whole experiment showed, or withdrawn, and why. None may stay interim. The claim that states the final conclusion, if the idea ran cleanly. Older claims this experiment's result disagrees with, and what happened to each: a gap, withdrawn, or joined with a claim that says the same thing.]
 * **Experiment Language:** [Unchanged | shared components added or fixed, extension points or vocabulary changed, in `EXPERIMENT_LANGUAGE.md` on the kept try branch, which the system page's `> Branch:` line now names. Does the kept try's `patch.diff` (its code change against the experiment's base) read as the idea only? If not, what else is in it and why.]
 * **Other cortex changes:** [`topics/`, `gap_map.md`, the system page (`> Branch:`, Fingerprint, data and limits).]
-* **Anti-Repeat Banlist entry (if refuted):** [`[pattern] -> [why it failed] -> [unless condition X changes] ([[claims/<claim>]])`]
+* **Anti-Repeat Banlist entry (if refuted):** [`[pattern] -> [why it failed] -> [unless condition X changes] ([[claims/<category>#<claim-id>]])`]
 
 ## 4. Sparks
 * **[SPARK-NEW]:** [The follow-up idea this experiment makes most worth trying, written while the context is fresh.]

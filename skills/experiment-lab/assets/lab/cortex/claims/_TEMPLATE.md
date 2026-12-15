@@ -1,22 +1,17 @@
 ---
-type: claim
-status: draft                # draft | checked | withdrawn. `checked` only on the verdict of an agent that did not write the claim.
-created: YYYY-MM-DD
-description: <the words someone looking for this knowledge would search for>
+type: claims
 ---
-# <One sentence that can be true or false, written for a reader who has seen neither the source nor the experiment.>
+# <The category: an area of `index.md`>
 
-## Basis
-<In words, how strong this is. For outside sources: which are first-hand and which repeat another. For an experiment: how many tries and runs, and "interim: the experiment is open" until it closes.>
-<!-- Keep the lines that apply. A claim can rest on several sources; each names the place in it. -->
-- [[sources/<source-id>]], <section or page> — <what it says there>
-  > <a quote, when the exact wording or number matters. Use [...] for an omission.>
-- [[experiments/<repo short name>/<experiment name>/lab-steps]], lab step `<try name>` @ `<commit>` — <what was measured and on what; the run files are in `notes/<experiment name>/runs/<nn>-<short-name>/` at that commit>
+<One line: what the claims here are about.>
 
-## Conditions
-<The setting the claim holds under, and when. For an outside source: the source's own setting (model, data, scale, domain, year). For an experiment: experiment repo and try branch, model, data and split, metric and evaluation version (`evaluation_version` in the lab step record), what was held fixed. A reader uses this to decide whether the claim applies to their case.>
-<!-- How a claim is changed: `cortex/profile.md` §4. When it turns out not to hold, set `status: withdrawn`, keep the file, and add at its end:
+<!-- One file per category, one block per claim; a new claim goes at the end. The heading is the claim's id: a few lowercase words joined by hyphens. A link to one claim is [[claims/<category>#<claim-id>]]. How a claim is changed or withdrawn: `cortex/profile.md` §4. Keep the basis lines that apply; a claim can rest on several sources. -->
 
-## Withdrawn
-YYYY-MM-DD: <the source, or `<experiment name>` try `<try name>`> — <why it did not hold>
--->
+## <claim-id>
+<One sentence that can be true or false, written for a reader who has seen neither the source nor the experiment.>
+- status: draft
+- basis: <in words, how strong this is. For outside sources: which are first-hand and which repeat another. For an experiment: how many tries and runs, and "interim: the experiment is open" until it closes.>
+  - [[sources/<source-id>]], <section or page>
+    > <a quote, only when the exact wording or number matters>
+  - [[experiments/<repo short name>/<experiment name>/lab-steps]], lab step `<try name>` @ `<commit>`, <what was measured and on what>
+- conditions: <the setting the claim holds under, and when. For an outside source: its own setting (model, data, scale, year). For an experiment: experiment repo and try branch, model, data and split, metric and evaluation version.>

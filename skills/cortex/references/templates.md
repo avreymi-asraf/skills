@@ -2,7 +2,7 @@
 
 Read this when starting a cortex or writing a node of a kind for the first time. The forms are defaults: a cortex's `profile.md` may rename folders and page types, and then its names are the ones to use.
 
-Files are lowercase kebab-case. A claim's filename is its sentence, shortened. Dates are `YYYY-MM-DD`. Files whose name starts with `_` are templates and are skipped by `cortex.py`. A link is `[[folder/name]]`, and `[[sources/<source-id>]]` leads to that source's extract.
+Files are lowercase kebab-case. Claims are blocks in a category file, and a link to one is `[[claims/<category>#<claim-id>]]`. Dates are `YYYY-MM-DD`. Files whose name starts with `_` are templates and are skipped by `cortex.py`. A link is `[[folder/name]]`, and `[[sources/<source-id>]]` leads to that source's extract.
 
 ## `profile.md`
 
@@ -70,35 +70,35 @@ route: file | tool file | conversation, compared with a second fetch | written h
 <The source's content as it was delivered, with [...] between passages that are not adjacent. For an experiment: its record. For a statement: the words and the date. With `read: not obtained` there is no Text: write under Notes each route tried, when, and what stopped it.>
 ```
 
-## Claim: `claims/<the-claim-shortened>.md`
+## Claims: `claims/<category>.md`
+
+One file per category, one block per claim. A category is usually an area of the index; a new one gets its line there.
 
 ```md
 ---
-type: claim
-status: draft                # draft | checked | withdrawn
-created: YYYY-MM-DD
-description: <search words: the terms someone looking for this would type>
+type: claims
 ---
-# <The claim: one sentence that can be true or false. Where the thing changes over time, the date is in the sentence.>
+# <The category>
 
-## Basis
-<In words, how strong this is: which sources are first-hand, which repeat another, what kind each is, how far apart they stand. Rewritten whenever a source is added.>
-- [[sources/<source-id>]], <section, page, minute or record> — <what it says there>
-  > <a quote, when the wording matters or the profile requires one. Use [...] for an omission.>
-- [[sources/<another>]], <place> — <what it says there>
+<One line: what the claims here are about.>
 
-## Conditions
-<What this was true under: model, data, metric, population, and when. "None stated in the source" is an answer.>
+## <claim-id>
+<The claim: one sentence that can be true or false. Where the thing changes over time, the date is in the sentence.>
+- status: draft
+- basis: <in words, how strong this is: which sources are first-hand, which repeat another, what kind each is>
+  - [[sources/<source-id>]], <section, page, minute or record>
+    > <a quote, only when the wording matters or the profile requires one; [...] for an omission>
+  - [[sources/<another>]], <place>
+- conditions: <what this was true under, and when; "none stated" is an answer>
+
+## <the next claim-id>
+...
 ```
 
-`status` is set to `checked` only on the verdict of an agent that did not write the claim. Any later change to the sentence, the conditions or the basis sets it back to `draft`.
-
-When a claim turns out not to hold, set `status: withdrawn`, keep the file, and add at its end:
-
-```md
-## Withdrawn
-YYYY-MM-DD: <why it did not hold, and after what: a source, an experiment, a verification.>
-```
+- The heading is the claim's id: a few lowercase words joined by hyphens, unique in its file. A link to one claim is `[[claims/<category>#<claim-id>]]`.
+- `status` is `draft`, `checked` or `withdrawn`. It becomes `checked` only on the verdict of an agent that did not write the claim, and any later change to the sentence, the basis or the conditions sets it back to `draft`.
+- A claim that turned out not to hold stays where it is, with `status: withdrawn` and one more line: `- withdrawn: YYYY-MM-DD, <why it did not hold, and after what>`.
+- A new claim goes at the end of its file. A file too long to read in one go is divided by `consolidate`.
 
 ## Page: `pages/<idea>.md`
 
@@ -114,7 +114,7 @@ aliases: [<other names for the same idea>]
 # <The idea>
 
 ## In short
-<What a reader should take away, in a few sentences, with the claims behind it: ([[claims/<claim>]]). Say what it rests on: "two papers report", "we saw", "the minutes record".>
+<What a reader should take away, in a few sentences, with the claims behind it: ([[claims/<category>#<claim-id>]]). Say what it rests on: "two papers report", "we saw", "the minutes record".>
 
 ## <The explanation>
 <What is known, on what, where sources differ and why, what follows. Reasoning that goes beyond the claims is worded as reasoning.>
@@ -144,7 +144,7 @@ description: <search words>
 <Two or three sentences: what is asked, and why this cortex wants to know. Where two claims cannot both hold: what each says, and what differs between their conditions.>
 
 ## What we have
-- [[claims/<claim>]] — <what it says about the question, and under which conditions>
+- [[claims/<category>#<claim-id>]] — <what it says about the question, and under which conditions>
 
 ## What would answer it
 <The source or the measurement that would decide. A lead for `investigate`, or for an experiment.>
@@ -160,9 +160,10 @@ When it is answered, set `status: answered`, say by which claims, fold the answe
 ```md
 # Cortex index
 
-> The map: one line per page and open question, under the area it belongs to. Updated in the same commit as the change. Claims are not listed here; reach them through the pages, or with `cortex.py claims`.
+> The map: one line per page, claims file and open question, under the area it belongs to. Updated in the same commit as the change.
 
 ## <Area>
+- Claims: [[claims/<category>]]
 - [[pages/<idea>]]: <what it helps answer>
 
 ## Open questions

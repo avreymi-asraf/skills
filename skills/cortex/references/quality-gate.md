@@ -4,7 +4,7 @@ Read this before finishing a substantial `add`, and during a `consolidate`. The 
 
 ## A claim
 
-A reader who sees only the claim file and its sources would agree with each line:
+A reader who sees only the claim and its sources would agree with each line:
 
 | Test | Passes when |
 |---|---|
@@ -45,7 +45,8 @@ Mechanical state first: `cortex.py check`, `cortex.py claims --unplaced`, `corte
 - join two claims that say the same thing under the same conditions: keep the better one, move the other's sources into its basis, delete the other, point every link at the one kept;
 - correct a page that rests on a withdrawn claim;
 - write a question between two claims that cannot both hold and have none; mark a question the claims now answer, and fold the answer into its page;
-- fix broken links; give every page and open question its line in the index; move an area that has grown too long to an index page of its own.
+- divide a claims file that is too long to read in one go, and fix the links to the claims that moved;
+- fix broken links; give every page, claims file and open question its line in the index; move an area that has grown too long to an index page of its own.
 
 **Look into before changing** (the page check below looks for the first two as well, with eyes that did not write the page):
 

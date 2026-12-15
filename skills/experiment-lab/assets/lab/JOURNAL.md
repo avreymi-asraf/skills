@@ -22,4 +22,4 @@
 
 ## 4. Anti-Repeat Banlist
 
-> An idea that ran cleanly and did not work (`HYPOTHESIS_REFUTED`): `[pattern] -> [why it failed] -> [unless condition X changes] ([[claims/<claim>]])`. The claim is the experiment's final conclusion. A crash is never listed here, and neither is something only a paper reports.
+> An idea that ran cleanly and did not work (`HYPOTHESIS_REFUTED`): `[pattern] -> [why it failed] -> [unless condition X changes] ([[claims/<category>#<claim-id>]])`. The claim is the experiment's final conclusion. A crash is never listed here, and neither is something only a paper reports.

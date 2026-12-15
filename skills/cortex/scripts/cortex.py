@@ -9,12 +9,13 @@
     uv run cortex.py store  <source-id> --compare [--file PATH]   # a second copy: which stored passages it lacks
     uv run cortex.py check  [--strict]
     uv run cortex.py claims [--status S] [--grep TEXT] [--from TEXT] [--unplaced]
-    uv run cortex.py links  <node>
+    uv run cortex.py links  <node>                                # a page, a source, or one claim: claims/<category>#<claim-id>
 
 It does what can be decided exactly: a link leads somewhere, a claim names a source and a place in it,
 quoted words are in the stored text, a stored text was not edited. Everything that needs judgment
 (what is worth a claim, whether a source carries it, how strong a basis is, what a page should say)
 is an agent's work and is not attempted here.
+Claims are kept together by category: one file per category under claims/, one "## <claim-id>" block per claim.
 Run it from the folder that contains the cortex. Files whose name starts with "_" are templates.
 """
 
@@ -32,7 +33,9 @@ STATUS = ("draft", "checked", "withdrawn")
 TEXT_HEADING = "## Text"
 
 SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9.-]*$")
-LINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
+CLAIM_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+LINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#([^\]|]*))?(?:\|[^\]]*)?\]\]")
+FIELD_RE = re.compile(r"^[-*]\s+\**(status|basis|conditions|withdrawn)\**\s*:\**\s*(.*)$", re.IGNORECASE)
 QUOTE_LINE_RE = re.compile(r"^\s*>\s?(.*)$")
 OMISSION_RE = re.compile(r"\[\s*(?:\.\.\.|…)\s*\]|…")
 TYPOGRAPHY = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "‐": "-", "‑": "-",
@@ -71,14 +74,33 @@ class Node:
     meta: dict
     title: str
     text: str                      # body with code removed (for links)
-    lines: list                    # raw body lines
-    basis: list = field(default_factory=list)
-    basis_words: str = ""          # what the Basis section says in words, outside its list
-    sections: dict = field(default_factory=dict)
+    lines: list                    # body lines, template hints removed
 
     @property
     def kind(self) -> str:
         return self.meta.get("type", "")
+
+
+@dataclass
+class Claim:
+    node: Node                     # the category file the claim is in
+    id: str                        # its "## " heading: the name a link uses after "#"
+    lines: list                    # the lines of its block
+    sentence: str = ""
+    fields: dict = field(default_factory=dict)   # status, basis (the words), conditions, withdrawn
+    basis: list = field(default_factory=list)
+
+    @property
+    def ref(self) -> str:
+        return f"{self.node.rel}#{self.id}"
+
+    @property
+    def status(self) -> str:
+        return (self.fields.get("status", "").split() or [""])[0]
+
+    @property
+    def key(self) -> tuple:
+        return (self.node.path, self.id)
 
 
 def read_meta(raw: str) -> tuple:
@@ -92,48 +114,58 @@ def read_meta(raw: str) -> tuple:
     return meta, body
 
 
+def strip_code(text: str) -> str:
+    return re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", text, flags=re.DOTALL))
+
+
 def read_node(path: Path, root: Path) -> Node:
     meta, body = read_meta(path.read_text(encoding="utf-8"))
     body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)  # template hints left in a node are not content
     lines = body.splitlines()
     title = next((l[2:].strip() for l in lines if l.startswith("# ")), "")
-    text = re.sub(r"```.*?```", "", body, flags=re.DOTALL)
-    text = re.sub(r"`[^`\n]*`", "", text)
-    node = Node(path, path.relative_to(root).with_suffix("").as_posix(), meta, title, text, lines)
+    return Node(path, path.relative_to(root).with_suffix("").as_posix(), meta, title, strip_code(body), lines)
 
-    section, current, in_code, in_quote, words = "", None, False, False, []
-    for line in lines:
-        if line.lstrip().startswith("```"):
-            in_code = not in_code
-        if in_code:
-            continue
+
+def read_claims(node: Node) -> list:
+    """The claims of one category file. A claim is a "## <claim-id>" block: its sentence, then its fields as a list."""
+    claims, claim = [], None
+    for line in node.lines:
         if line.startswith("## "):
-            section, current = line[3:].strip().lower(), None
-            node.sections[section] = ""
-            continue
-        if section:
-            node.sections[section] += line + "\n"
-        if section != "basis":
-            continue
-        quoted = QUOTE_LINE_RE.match(line)
-        if quoted and current is not None:
-            if not in_quote:
-                current.quotes.append("")  # each blockquote under an item is checked as one quote
-            current.quotes[-1] += " " + quoted.group(1)
-            in_quote = True
-            continue
-        in_quote = False
-        link = LINK_RE.search(line)
-        if re.match(r"^\s*[-*]\s", line) and link:
-            current = BasisItem(link.group(1).strip(), (line[:link.start()] + line[link.end():]).strip())
-            node.basis.append(current)
-        elif line.strip():
-            words.append(line.strip())
-            current = None
-    for item in node.basis:
-        item.quotes = [q.strip() for q in item.quotes if q.strip()]
-    node.basis_words = " ".join(words)
-    return node
+            claim = Claim(node, line[3:].strip(), [])
+            claims.append(claim)
+        elif claim is not None:
+            claim.lines.append(line)
+    for claim in claims:
+        name, current, in_quote, sentence = None, None, False, []
+        for line in claim.lines:
+            found = FIELD_RE.match(line)
+            if found:
+                name, current = found.group(1).lower(), None
+                claim.fields[name] = found.group(2).strip()
+            elif name is None:
+                sentence.append(line.strip())
+            elif name == "basis":
+                quoted = QUOTE_LINE_RE.match(line)
+                if quoted and current is not None:
+                    if not in_quote:
+                        current.quotes.append("")  # each blockquote under a source is checked as one quote
+                    current.quotes[-1] += " " + quoted.group(1)
+                    in_quote = True
+                    continue
+                in_quote = False
+                link = LINK_RE.search(line)
+                if re.match(r"^\s+[-*]\s", line) and link:
+                    current = BasisItem(link.group(1).strip(), (line[:link.start()] + line[link.end():]).strip())
+                    claim.basis.append(current)
+                elif line.strip():
+                    claim.fields["basis"] += " " + line.strip()
+                    current = None
+            elif line.strip():
+                claim.fields[name] += " " + line.strip()
+        claim.sentence = " ".join(part for part in sentence if part).strip("* ")
+        for item in claim.basis:
+            item.quotes = [q.strip() for q in item.quotes if q.strip()]
+    return claims
 
 
 def split_extract(raw: str) -> tuple:
@@ -158,9 +190,8 @@ class Cortex:
                        and not p.is_relative_to(self.sources))
         self.nodes = [read_node(p, self.root) for p in files]
         self.by_path = {n.path: n for n in self.nodes}
-
-    def claims(self) -> list:
-        return [n for n in self.nodes if n.kind == "claim"]
+        self.claims = [c for n in self.nodes if n.kind == "claims" for c in read_claims(n)]
+        self.claim_at = {c.key: c for c in self.claims}
 
     def extract_files(self) -> list:
         if not self.extracts.is_dir():
@@ -181,20 +212,21 @@ class Cortex:
         matches = [n.path for n in self.nodes if n.rel == target or n.rel.endswith("/" + target)]
         return matches[0] if len(matches) == 1 else None
 
-    def links_of(self, node: Node) -> list:
-        """(target text, resolved path or None) for every link in a node, placeholders skipped."""
+    def links_in(self, text: str) -> list:
+        """(the link as written, the file it leads to or None, the claim it names or None) for every link, placeholders skipped."""
         found = []
-        for target in LINK_RE.findall(node.text):
-            if any(mark in target for mark in ("<", ">", "...")):
+        for target, anchor in LINK_RE.findall(text):
+            if any(mark in target + anchor for mark in ("<", ">", "...")):
                 continue
-            found.append((target.strip(), self.resolve(target)))
+            path, anchor = self.resolve(target), anchor.strip()
+            shown = f"{target.strip()}#{anchor}" if anchor else target.strip()
+            found.append((shown, path, self.claim_at.get((path, anchor))))
         return found
 
     def placed(self) -> set:
-        """Claims that something other than a claim links to: a page, a question, a row of a table."""
-        claim_paths = {c.path for c in self.claims()}
-        return {path for node in self.nodes if node.kind != "claim"
-                for _, path in self.links_of(node) if path in claim_paths}
+        """Claims that something other than a claims file links to: a page, a question, a row of a table."""
+        return {claim.key for node in self.nodes if node.kind != "claims"
+                for _, _, claim in self.links_in(node.text) if claim is not None}
 
 
 def squash(text: str) -> str:
@@ -242,66 +274,75 @@ def text_edits(cx: Cortex) -> list:
     return edited
 
 
-def check_claim(cx: Cortex, node: Node, errors: list) -> None:
-    status = node.meta.get("status", "")
-    if status not in STATUS:
-        errors.append(f"{node.rel}: status '{status}' is not one of {', '.join(STATUS)}")
-    if not node.title:
-        errors.append(f"{node.rel}: no '# ' title; the title is the claim's sentence")
-    if not node.basis:
-        errors.append(f"{node.rel}: its Basis names no source (a list item with a [[source]] and the place in it)")
-    elif not node.basis_words:
-        errors.append(f"{node.rel}: its Basis lists sources and does not say, in words, how strong they are together")
-    for item in node.basis:
+def check_claim(cx: Cortex, claim: Claim, errors: list) -> None:
+    ref = claim.ref
+    if not CLAIM_ID_RE.match(claim.id):
+        errors.append(f"{ref}: a claim's heading is its id, short lowercase kebab-case; the sentence goes on the line below")
+    if claim.status not in STATUS:
+        errors.append(f"{ref}: status '{claim.status}' is not one of {', '.join(STATUS)}")
+    if not claim.sentence:
+        errors.append(f"{ref}: no sentence under the heading")
+    if not claim.basis:
+        errors.append(f"{ref}: its basis names no source (an indented list item with a [[source]] and the place in it)")
+    elif not claim.fields.get("basis", "").strip():
+        errors.append(f"{ref}: its basis lists sources and does not say, in words, how strong they are together")
+    if not claim.fields.get("conditions", "").strip():
+        errors.append(f"{ref}: no conditions (what it was true under, and when; \"none stated\" is an answer)")
+    for item in claim.basis:
         if len(re.sub(r"[\W_]+", "", item.place)) < 2:
-            errors.append(f"{node.rel}: names [[{item.target}]] and no place in it (section, page, minute, record)")
+            errors.append(f"{ref}: names [[{item.target}]] and no place in it (section, page, minute, record)")
         path = cx.resolve(item.target)
         if path is None or not path.is_file():
             continue  # a link that leads nowhere is reported once, with the links
         raw = path.read_text(encoding="utf-8", errors="replace")
         if path.is_relative_to(cx.extracts):
             if read_meta(raw)[0].get("read", "").startswith("not obtained"):
-                errors.append(f"{node.rel}: rests on [[{item.target}]], whose text was not obtained; a lead yields no claims")
+                errors.append(f"{ref}: rests on [[{item.target}]], whose text was not obtained; a lead yields no claims")
                 continue
             raw = split_extract(raw)[1]
             if raw is None and item.quotes:
-                errors.append(f"{node.rel}: quotes [[{item.target}]], which has no stored text (`cortex.py store`)")
+                errors.append(f"{ref}: quotes [[{item.target}]], which has no stored text (`cortex.py store`)")
                 continue
         for quote in item.quotes:
             if not quote_found(quote, raw or ""):
-                errors.append(f"{node.rel}: quoted words are not in [[{item.target}]]: \"{quote[:70]}...\"")
-    explained = bool(node.sections.get("withdrawn", "").strip())
-    if status == "withdrawn" and not explained:
-        errors.append(f"{node.rel}: withdrawn, with no '## Withdrawn' section saying when and why")
-    if status != "withdrawn" and explained:
-        errors.append(f"{node.rel}: has a '## Withdrawn' section but status is '{status}'")
+                errors.append(f"{ref}: quoted words are not in [[{item.target}]]: \"{quote[:70]}...\"")
+    explained = bool(claim.fields.get("withdrawn", "").strip())
+    if claim.status == "withdrawn" and not explained:
+        errors.append(f"{ref}: withdrawn, with no 'withdrawn:' line saying when and why")
+    if claim.status != "withdrawn" and explained:
+        errors.append(f"{ref}: has a 'withdrawn:' line but status is '{claim.status}'")
 
 
 def cmd_check(cx: Cortex, args: argparse.Namespace) -> None:
     errors, review = [], []
-    claim_paths = {n.path: n for n in cx.claims()}
     indexes = [n for n in cx.nodes if n.rel == "index" or n.kind == "index"]
-    indexed = {path for index in indexes for _, path in cx.links_of(index)}
-    used_sources = set()
+    indexed = {path for index in indexes for _, path, _ in cx.links_in(index.text)}
+    used_sources, seen = set(), set()
 
     for node in cx.nodes:
-        links = cx.links_of(node)
-        for target, path in links:
+        links = cx.links_in(node.text)
+        for shown, path, claim in links:
             if path is None:
-                errors.append(f"{node.rel}: [[{target}]] leads nowhere")
+                errors.append(f"{node.rel}: [[{shown}]] leads nowhere")
+            elif "#" in shown and claim is None and cx.by_path.get(path) is not None and cx.by_path[path].kind == "claims":
+                errors.append(f"{node.rel}: [[{shown}]] names no claim in {cx.by_path[path].rel}")
         if node.kind == "claim":
-            check_claim(cx, node, errors)
-            used_sources |= {cx.resolve(item.target) for item in node.basis}
-            continue
+            errors.append(f"{node.rel}: one claim per file is the old form; claims are blocks of a category file (type: claims)")
         if not node.kind:
             continue  # the profile, the root index, a log, a table: they route, and are not listed anywhere
-        answered = node.meta.get("status") == "answered"  # an answered question keeps the claims it was about
-        for _, path in links:
-            claim = claim_paths.get(path)
-            if claim is not None and claim.meta.get("status") == "withdrawn" and not answered:
-                review.append(f"{node.rel}: rests on withdrawn claim {claim.rel}")
+        if node.kind != "claims" and node.meta.get("status") != "answered":  # an answered question keeps its claims
+            for shown, _, claim in links:
+                if claim is not None and claim.status == "withdrawn":
+                    review.append(f"{node.rel}: rests on withdrawn claim {claim.ref}")
         if indexes and node.path not in indexed:
             review.append(f"{node.rel}: in no index")
+
+    for claim in cx.claims:
+        if claim.key in seen:
+            errors.append(f"{claim.ref}: two claims in this file have this id")
+        seen.add(claim.key)
+        check_claim(cx, claim, errors)
+        used_sources |= {cx.resolve(item.target) for item in claim.basis}
 
     errors += [f"sources/extract/{name}: its stored text was changed or removed; a stored text is only added to"
                for name in text_edits(cx)]
@@ -314,22 +355,23 @@ def cmd_check(cx: Cortex, args: argparse.Namespace) -> None:
         else:
             review.append(f"sources/{path.stem}: no claim rests on it yet")
 
-    live = [c for c in cx.claims() if c.meta.get("status") != "withdrawn"]
+    live = [c for c in cx.claims if c.status != "withdrawn"]
     placed = cx.placed()
-    unplaced = [c for c in live if c.path not in placed]
-    drafts = [c for c in live if c.meta.get("status") == "draft"]
+    unplaced = [c for c in live if c.key not in placed]
+    drafts = [c for c in live if c.status == "draft"]
 
     for line in errors:
         print(f"ERROR   {line}")
     for line in review:
         print(f"REVIEW  {line}")
     counts = {}
-    for claim in cx.claims():
-        counts[claim.meta.get("status", "?")] = counts.get(claim.meta.get("status", "?"), 0) + 1
+    for claim in cx.claims:
+        counts[claim.status or "?"] = counts.get(claim.status or "?", 0) + 1
     by_status = ", ".join(f"{n} {s}" for s, n in sorted(counts.items())) or "none"
-    typed = sum(1 for n in cx.nodes if n.kind and n.kind != "claim")
-    print(f"{len(cx.claims())} claim(s) ({by_status}), {typed} page(s) and question(s), {len(cx.extract_files())} source(s): "
-          f"{len(errors)} error(s), {len(review)} to review.")
+    files = sum(1 for n in cx.nodes if n.kind == "claims")
+    typed = sum(1 for n in cx.nodes if n.kind and n.kind not in ("claims", "index"))
+    print(f"{len(cx.claims)} claim(s) ({by_status}) in {files} category file(s), {typed} page(s) and question(s), "
+          f"{len(cx.extract_files())} source(s): {len(errors)} error(s), {len(review)} to review.")
     print(f"{len(drafts)} draft claim(s) wait for a second agent (cortex skill, Verify).")
     print(f"{len(unplaced)} claim(s) are in no page or question yet (`claims --unplaced`); `consolidate` places them.")
     if errors or (args.strict and review):
@@ -339,49 +381,63 @@ def cmd_check(cx: Cortex, args: argparse.Namespace) -> None:
 def cmd_claims(cx: Cortex, args: argparse.Namespace) -> None:
     placed = cx.placed() if args.unplaced else set()
     rows = []
-    for claim in sorted(cx.claims(), key=lambda n: (n.meta.get("created", ""), n.rel)):
+    for claim in cx.claims:  # in the order of the files, and of the claims in each
         origin = "; ".join(f"{item.target} {item.place}" for item in claim.basis)
-        if args.status and claim.meta.get("status") != args.status:
+        if args.status and claim.status != args.status:
             continue
-        if args.unplaced and (claim.path in placed or claim.meta.get("status") == "withdrawn"):
+        if args.unplaced and (claim.key in placed or claim.status == "withdrawn"):
             continue
         if args.origin and args.origin.lower() not in origin.lower():
             continue
-        haystack = f"{claim.title} {claim.meta.get('description', '')} {claim.rel}".lower()
+        haystack = f"{claim.ref} {claim.sentence} {claim.fields.get('conditions', '')}".lower()
         if args.grep and args.grep.lower() not in haystack:
             continue
-        rows.append((claim.meta.get("status", "?"), claim.meta.get("created", "-"), str(len(claim.basis)), claim.rel, claim.title))
+        rows.append((claim.status or "?", str(len(claim.basis)), claim.ref, claim.sentence))
     if not rows:
         print("No claims match.")
         return
-    print("| status | created | sources | file | claim |")
-    print("|---|---|---|---|---|")
+    print("| status | sources | claim | sentence |")
+    print("|---|---|---|---|")
     for row in rows:
         print("| " + " | ".join(row) + " |")
     print(f"\n{len(rows)} claim(s).")
 
 
 def cmd_links(cx: Cortex, args: argparse.Namespace) -> None:
-    path = cx.resolve(args.node)
+    target, _, anchor = args.node.partition("#")
+    path = cx.resolve(target)
     if path is None:
-        sys.exit(f"[ERROR] '{args.node}' is not a node or a source of this cortex.")
-    node = cx.by_path.get(path)
-    if node is not None:
+        sys.exit(f"[ERROR] '{target}' is not a node or a source of this cortex.")
+    node, claim = cx.by_path.get(path), None
+    if anchor:
+        claim = cx.claim_at.get((path, anchor.strip()))
+        if claim is None:
+            sys.exit(f"[ERROR] No claim '{anchor}' in {target}. `cortex.py claims --grep` finds a claim's id.")
+    if claim is not None:
+        print(f"{claim.ref} [{claim.status}]: {claim.sentence}\n\nPoints to:")
+        outgoing = cx.links_in(strip_code("\n".join(claim.lines)))
+    elif node is not None:
         status = f" [{node.meta['status']}]" if node.meta.get("status") else ""
         print(f"{node.rel}{status}: {node.title}\n\nPoints to:")
-        for target, resolved in cx.links_of(node):
-            other = cx.by_path.get(resolved)
-            note = f" [{other.meta['status']}]" if other is not None and other.meta.get("status") else ""
-            print(f"  [[{target}]]{note}" + ("" if resolved else "  (leads nowhere)"))
+        outgoing = cx.links_in(node.text)
     else:
         print(f"{args.node} (not a node of the cortex: a source, or a file beside it)")
+        outgoing = []
+    for shown, resolved, other in outgoing:
+        note = f" [{other.status}]" if other is not None else ""
+        print(f"  [[{shown}]]{note}" + ("" if resolved else "  (leads nowhere)"))
     print("\nPointed to by:")
     for other in cx.nodes:
-        if other is node:
-            continue
+        owner = other.rel
         for line in other.lines:
-            if any(cx.resolve(t) == path for t in LINK_RE.findall(line)):
-                print(f"  {other.rel}: {line.strip()[:140]}")
+            if other.kind == "claims" and line.startswith("## "):
+                owner = f"{other.rel}#{line[3:].strip()}"
+            if owner == (claim.ref if claim is not None else None) or (claim is None and other is node):
+                continue
+            for _, resolved, named in cx.links_in(strip_code(line)):
+                if resolved == path and (claim is None or named is claim):
+                    print(f"  {owner}: {line.strip()[:140]}")
+                    break
 
 
 def read_input(path: Path | None) -> str:
@@ -461,12 +517,12 @@ def main() -> None:
 
     p_claims = sub.add_parser("claims", parents=[common], help="List claims, filtered")
     p_claims.add_argument("--status", choices=STATUS)
-    p_claims.add_argument("--grep", metavar="TEXT", help="A word in the claim, its description or its file name")
+    p_claims.add_argument("--grep", metavar="TEXT", help="A word in the claim, its conditions, its id or its category")
     p_claims.add_argument("--from", dest="origin", metavar="TEXT", help="A source id, or a word in the place a claim names")
     p_claims.add_argument("--unplaced", action="store_true", help="Only live claims that no page or question links to")
 
     p_links = sub.add_parser("links", parents=[common], help="What a node points to and what points to it")
-    p_links.add_argument("node", help="A node or a source, as in a link: claims/<name>, pages/<name>, sources/<source-id>")
+    p_links.add_argument("node", help="As in a link: pages/<name>, sources/<source-id>, claims/<category>, or one claim: claims/<category>#<claim-id>")
 
     args = parser.parse_args()
     cx = Cortex(args.cortex, args.sources)

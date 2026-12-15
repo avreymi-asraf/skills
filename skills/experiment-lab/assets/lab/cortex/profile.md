@@ -34,7 +34,7 @@ The cortex is the `cortex/` folder. Where the `cortex` skill says *page*, read a
 |---|---|---|
 | Sources | `cortex/sources/extract/<source-id>.md` | One extract per outside source, of any kind: paper, article, documentation, dataset description, code, talk, discussion, something the user said. Our notes on it, then the text that was actually read, put there by `cortex.py store` as it was fetched. The original stays where it was published (the header's `location`); a file that exists nowhere else goes to `cortex/sources/raw/`. A source whose text could not be obtained is an extract with `read: not obtained`: a lead, with no claims. |
 | | `experiments/<repo short name>/<experiment name>/lab-steps.md` | The lab's own experiments, as one more kind of source. A lab step record is the record of what a try showed; a claim from an experiment names it, with the try and the commit. |
-| Claims | `cortex/claims/` | One claim per file: one sentence, its basis, its conditions |
+| Claims | `cortex/claims/<category>.md` | The claims, kept together by category, which is an area of `index.md`. One block per claim: its sentence, its status, its basis, its conditions. |
 | Synthesis | `cortex/topics/<topic>.md` | A **topic page**: what is known about one topic of the field, fused from every source that bears on it. Its `kind` says what sort of topic it is (concept, method, result, dataset, tool, comparison, background). |
 | | `cortex/gap_map.md` | What the cortex wants to know and does not, one row each |
 | Map | `cortex/index.md` | The map of the field: its areas, and under each the topic pages. An area with nothing under it shows where the cortex is thin. Kept by hand, in the same commit as the page. |
@@ -69,7 +69,7 @@ One place takes only what the lab did: the journal. A number on the Frontier and
 **A claim from an experiment:**
 
 - Written in a lab step, as a `draft`, and its basis says that the experiment is still open: an interim conclusion.
-- When the experiment closes, each of its claims is settled. One that did not hold becomes `withdrawn`, and its `## Withdrawn` section names the experiment and the try and says why. One that held gets its basis rewritten to what the whole experiment showed. Then it is verified like any other (§6).
+- When the experiment closes, each of its claims is settled. One that did not hold becomes `withdrawn`, and its `withdrawn:` line names the experiment and the try and says why. One that held gets its basis rewritten to what the whole experiment showed. Then it is verified like any other (§6).
 
 **Changing a claim** is as the skill says. A draft is corrected in place. A checked claim that is changed becomes a draft again, and the topic pages that link to it are re-read in the same commit (`cortex.py links`). A claim that did not hold is withdrawn and kept: what the lab once held, and why it stopped, is part of the knowledge. Two claims that say the same thing are joined into one.
 
@@ -97,7 +97,7 @@ From the lab root, before every commit that touches `cortex/`:
 
 ```bash
 uv run .agents/skills/cortex/scripts/cortex.py check
-uv run .agents/skills/cortex/scripts/cortex.py links claims/<claim>             # what rests on a claim
+uv run .agents/skills/cortex/scripts/cortex.py links claims/<category>#<claim-id>   # what rests on a claim
 uv run .agents/skills/cortex/scripts/cortex.py claims --from <experiment name>  # the claims a closing experiment has to settle
 ```
 
