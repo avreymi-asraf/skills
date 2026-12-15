@@ -37,7 +37,7 @@ questions   what the cortex wants to know and does not      open until something
 Three rules:
 
 1. **Knowledge moves one way**: raw → extract → claim → page. Anything written can be followed one step down to where it came from.
-2. **Whoever checks is not whoever wrote.** A writer rereading its own claim sees the sentence it meant, not the one it wrote.
+2. **Whoever checks is not whoever wrote.** A writer rereading its own claim or page sees the sentence it meant, not the one it wrote. Claims are checked against their sources ([Verify]), pages against their claims ([Consolidate]).
 3. **Judgment is written in words, where the next reader will find it.** How far a source can be trusted is in its notes; how strong a claim's basis is, is in the claim. It is never a count: ten articles that repeat one report are one source.
 
 A claim is not a brick in a proof. It is a small unit worth keeping, which helps to plan pages and to answer questions. The page is where the fusion happens, and a cortex is judged by its pages.
@@ -118,7 +118,6 @@ Qwen2.5 3B and 7B, NQ and HotpotQA, training reward (not evaluation EM). Publish
 - **Basis.** Each source the claim rests on, with **the place in it** (section, page, minute, record), exact enough that a checker goes straight there. A quote is added when the wording matters, and always where the profile requires one. Then, in words, how strong the basis is: which sources are first-hand, which repeat another, what kind each is. Never count them.
 - **Many sources for one claim is the normal case.** When a new source carries a claim the cortex already holds, the source joins that claim's basis and the words about its strength are rewritten. A source that says it under other conditions gets a claim of its own; the generalization across them is written in a page.
 - **Conditions, with a date.** What the claim was true under: model, data, metric, population, and when. Where the thing itself changes (who holds an office, what a team decided), the date goes in the sentence, so a later claim stands beside the earlier one and both are true.
-- **A known disagreement is knowledge.** "The Rambam rules X" and "the Rosh rules Y" are two claims, both true, and the page presents the dispute. Nothing is open.
 - **Status**: `draft` until an agent other than its writer has checked it against its sources ([Verify]); then `checked`. `withdrawn` when it turned out not to hold.
 
 **Changing a claim.** While it is a draft, it is corrected in place, or deleted. Once checked, pages rest on its wording, so any change to its sentence, conditions or basis makes it a draft again, and whoever changes it reads the pages that link to it (`cortex.py links`). Three cases come up:
@@ -143,7 +142,7 @@ A suggested skeleton and the test a page should pass are in [Templates](referenc
 
 A question is something the cortex wants to know and does not, in a file under `questions/`: what is asked, the claims that bear on it, what would answer it, and what was already searched. It comes from an `add` (two claims that cannot both hold), from an `ask` the cortex could not answer, or from a `consolidate` that found an area thin.
 
-Two things are not questions. The research questions the cortex serves are in the profile. A disagreement that is a known fact of the field is claims and a page. A cortex may keep its questions as rows of one table instead of files; the profile says.
+The research questions the cortex serves are not kept here: they are in the profile. In the rare subject where what each side holds is itself the knowledge (who ruled what), each position is a claim that names its holder, and nothing is open. A cortex may keep its questions as rows of one table instead of files; the profile says.
 
 ## Who-does-what
 
@@ -154,6 +153,7 @@ Some operations read a great deal and return little, and their work should not b
 | `add` | Fresh context | A whole source is read. The claims should come from the source, not from what the caller hopes it says. |
 | `verify` | Its own fresh context, never the one that wrote the claims | Rule 2. |
 | `consolidate` | Fresh context, one area at a time | It reads a whole area of the cortex. |
+| The page check inside `consolidate` | Its own fresh context, never the one that wrote or rewrote the pages | Rule 2. |
 | `investigate` | Fresh context for the search and each `add`; the caller keeps the question | The reading is heavy, the judgment about the question is the caller's. |
 | `ask` | In the conversation | The answer is for the conversation. |
 
@@ -233,8 +233,9 @@ Do not grow the cortex silently: when the task was only a question, answer it an
 5. **Questions.** Mark the ones the claims now answer and fold the answer into its page. Write the ones an area's thinness raises.
 6. **Index.** One line per page and open question, by area. An area whose list has grown too long to read gets an index page of its own, linked from `index.md`.
 7. **Across areas.** Look for the connection nobody asked about: two pages in different areas that bear on each other. That is the fusion a single `add` cannot see.
+8. **Have the pages checked.** A page is checked like a claim: by an agent that did not write it. Before the area is committed, start a fresh agent with the page-check brief in [Quality gate](references/quality-gate.md). It reads every page of the area against the claims the page links, and nothing else, and returns each sentence that does not follow from them: it says more than its claim, gives it more weight than its basis has, states a fact no claim carries, or concludes what the claims do not support. Correct each page to what its claims carry. A fact the page needs and no claim carries leaves the page and becomes a question. If you cannot start the agent, the check is Pending ([Who-does-what]).
 
-Consolidate adds nothing that no claim carries. A new understanding it reaches is written as reasoning in a page, or as a question. It reports what it changed, what needs the owner (anything about what the cortex is for; two claims with no clear loser), and any fault that repeats, which usually means a line of the profile should change: the form is in [Quality gate](references/quality-gate.md).
+Consolidate adds nothing that no claim carries. A new understanding it reaches is written as reasoning in a page, or as a question. It reports what it changed, what the page check found, what needs the owner (anything about what the cortex is for; two claims with no clear loser), and any fault that repeats, which usually means a line of the profile should change: the form is in [Quality gate](references/quality-gate.md).
 
 ## Scripts
 
@@ -268,7 +269,6 @@ uv run <this-skill>/scripts/cortex.py links  <node>
 - **A text typed from memory.** The stored text is what a tool delivered. A retyped passage is the agent's memory of the source.
 - **Checking your own claim.** List it as pending.
 - **A page about one source**, or a page that lists what each source said in turn. Fuse by idea.
-- **A known dispute written as a question.** If the field knows the two positions, they are two claims and a page.
 - **Averaging a disagreement.** "Results are mixed" hides the one thing worth knowing: who found what, under which conditions.
 - **An `add` that reorganizes; a `consolidate` that invents.** The first makes parallel work collide; the second puts into pages what no source carries.
 - **The present tense with no date**, for something that changes.
@@ -281,11 +281,11 @@ A cortex on training search agents. The profile's question: which training recip
 2. `/cortex add sources/raw/research.pdf`. Two of its findings are already claims: the paper joins their bases, and the words change from "one paper" to "two papers, separate groups, different model sizes". One finding is new and says that starting from an instruction-tuned model gives a better final result, where a claim from Search-R1 says the final reward is similar. Nothing says which holds, so both stay and `questions/does-instruct-initialization-beat-base.md` is written, with what differs between them (algorithm, model size, evaluation metric against training reward).
 3. `/cortex ask "should we start from the instruct model?"`. The answer links both claims and the open question, and says that each side rests on one paper's own runs.
 4. `/cortex investigate questions/does-instruct-initialization-beat-base`. A third paper measures both starts with one metric. Its claim is added, and the question is rewritten as narrowed: the gap appears on evaluation metrics and not on training reward.
-5. After twenty sources, `check` counts 31 claims in no page. `/cortex consolidate` takes the area "reward design": it places nine claims, merges two pages that described one design under two names, creates `pages/reward-shaping-for-multi-hop.md` where six claims met, and reports one pair of claims with no clear loser.
+5. After twenty sources, `check` counts 31 claims in no page. `/cortex consolidate` takes the area "reward design": it places nine claims, merges two pages that described one design under two names, creates `pages/reward-shaping-for-multi-hop.md` where six claims met, and reports one pair of claims with no clear loser. A second agent reads the area's pages against their claims and returns one sentence: the new page says the shaping "works for multi-hop questions", and the claim it links reports one benchmark. The sentence is narrowed.
 
 **A mistake, and what it looked like:** in step 2 the worker wrote "confirmed by two independent papers" in a basis. The verifier opened both extracts: the second paper's Notes say it reuses the first paper's released checkpoints. It returned `holds`, with the basis overstated. The words became "two papers; the second builds on the first's checkpoints, so one line of evidence", and the claim was verified again.
 
 ## References
 
 - [Templates](references/templates.md): the profile, the extract, the claim, a page skeleton, the question, the index. Read when starting a cortex or writing a node of a kind for the first time.
-- [Quality gate](references/quality-gate.md): the tests a claim and a page should pass, the checklist of a `consolidate`, and the report forms. Read before finishing a substantial `add` and during a `consolidate`.
+- [Quality gate](references/quality-gate.md): the tests a claim and a page should pass, the checklist of a `consolidate` with its page check, and the report forms. Read before finishing a substantial `add` and during a `consolidate`.

@@ -1,4 +1,4 @@
-# Quality gate, consolidate checklist and reports
+# Quality gate, consolidate checklist, page check and reports
 
 Read this before finishing a substantial `add`, and during a `consolidate`. The tests are questions for an agent's judgment; none of them is run by the script.
 
@@ -47,7 +47,7 @@ Mechanical state first: `cortex.py check`, `cortex.py claims --unplaced`, `corte
 - write a question between two claims that cannot both hold and have none; mark a question the claims now answer, and fold the answer into its page;
 - fix broken links; give every page and open question its line in the index; move an area that has grown too long to an index page of its own.
 
-**Look into before changing:**
+**Look into before changing** (the page check below looks for the first two as well, with eyes that did not write the page):
 
 - a point a page's conclusion depends on, with no claim behind it;
 - a claim that a page applies beyond its conditions (another model, another year, another population);
@@ -59,6 +59,27 @@ Mechanical state first: `cortex.py check`, `cortex.py claims --unplaced`, `corte
 - two claims that cannot both hold, with no clear loser;
 - a source whose raw original or text can no longer be found;
 - anything about what the cortex is for, or how its areas are divided.
+
+## The page check
+
+The last step of a `consolidate`, before the area is committed. Whoever wrote or rewrote the pages does not run it. The brief:
+
+```
+Load the `cortex` skill. In the cortex at <path>, check the pages of the area "<area>": <the page files>.
+You wrote none of them. For each page, read the page and every claim it links (sentence, basis, conditions,
+status), and nothing else: no sources, no other pages. Return one line per finding: page, the sentence,
+the kind of finding, the claim, and what the claim does carry. A page with no finding: "follows".
+```
+
+| Finding | The page's sentence |
+|---|---|
+| `says more` | goes beyond the claim it links: wider scope, other conditions, a stronger word. |
+| `weight` | gives more weight than the basis has: one source written as agreement, a draft or withdrawn claim written as settled, "reported" written as "seen". |
+| `no claim` | states a fact a reader would ask "says who?" about, with no claim linked, and is not worded as reasoning. |
+| `does not follow` | concludes something the claims it draws on do not support, or leaves out a linked claim that speaks against it. |
+| `time` | states as the present what its claim dates to a moment. |
+
+The session that started the check records what it did with each finding. A sentence is narrowed to what the claim carries, given its true weight, worded as reasoning, or linked to a claim the cortex already holds that carries it. A fact no claim carries leaves the page; if the page needs it, it becomes a question, because a `consolidate` reads no source. A page that had to be rewritten, beyond narrowing sentences, is checked again by a new agent. Many findings of one kind are a fault that repeats.
 
 **A fault that repeats matters more than its cases.** The same thing in several places (claims with no date, pages that follow one source, bases that count) means something in how agents write to this cortex should change: usually a line of the profile or a field of a template. Say so in the report, and do not patch each case as if it stood alone.
 
@@ -82,6 +103,7 @@ After `consolidate`, in the user's language:
 
 - **Area:** which one, and why it was chosen.
 - **Changed:** pages created, merged, split and rewritten; claims joined; questions answered or written; with file names.
+- **Page check:** how many pages were read by the second agent, what it found, and what was done with each finding; or that it is pending.
 - **Needs you:** each open item as a question, with the two readings and what speaks for each.
 - **Repeats:** a fault that recurs, and what it suggests changing.
 - **Not reached:** the areas this pass did not touch, and how many claims still sit in no page.

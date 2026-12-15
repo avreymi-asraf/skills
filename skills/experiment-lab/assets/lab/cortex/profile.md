@@ -110,7 +110,7 @@ In addition to the skill's checklist.
 **The knowledge base:**
 
 - **Breadth.** Go through the areas in `index.md` against the field as `purpose.md` §1 names it. An area that is missing, empty, or holds only what the lab's own experiments showed is reported, with what to read. A cortex that knows only what the lab tried is the main failure this pass looks for.
-- **Pages.** Claims that sit in no topic page; a page about one source instead of one topic; a page that no longer says what its claims say.
+- **Pages.** Claims that sit in no topic page; a page about one source instead of one topic. Whether each topic page follows from the claims it links is the skill's page check, done by a second agent before the pass is committed.
 - **Basis.** No topic page presents as seen by the lab something that rests only on outside sources, or the other way round.
 - **Gaps.** A gap listed as open that a source or an experiment has answered; a question that is on no list.
 - **One experiment's detail.** Settings and debugging of a single experiment in a topic page. They belong in that try's log.
