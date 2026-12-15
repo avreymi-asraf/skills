@@ -13,16 +13,16 @@ The default, for a reading knowledge base. Fill the first section in the owner's
 
 > What this cortex is. Read before any operation. Where this file and the `cortex` skill differ on a name or a place, this file wins.
 
-## 1. What the synthesis is for
-[The question a reader brings here, in the owner's words. It is the test for what is worth writing: a claim or a page earns its place when it changes what that reader understands or decides. What is in scope, and what is not.]
+## 1. What this cortex is for
+[The purpose of the cortex, in the owner's words, and the research questions it has to serve, as a list. They are the test for what is worth writing: a claim or a page earns its place when it changes what a reader with these questions understands or decides. What is in scope, and what is not. Ask the owner; do not infer this from the first sources.]
 
 ## 2. Layout
 | Layer | Where | Notes |
 |---|---|---|
 | Sources | `../sources/`: `raw/` originals, `text/` the text read (written by `cortex.py store`), `<source-id>.md` notes | Never edited |
 | Claims | `claims/` | One per file |
-| Synthesis | `pages/` (concept, method, comparison), `tensions/`, `questions/` | Cite claims |
-| Map | `index.md` | One line per page, tension and question |
+| Synthesis | `pages/` (concept, method, comparison), `questions/` (gaps, and disagreements between claims) | Cite claims |
+| Map | `index.md` | One line per page and question |
 
 ## 3. Anchors
 | Anchor | Accepted | What it earns here |
@@ -45,7 +45,7 @@ Fusion happens at the end of every `add`. A review runs [every ~20 claims | befo
 ```md
 ---
 type: claim
-status: provisional          # provisional | confirmed | withdrawn | superseded
+status: provisional          # provisional | confirmed | withdrawn
 verified: unchecked          # pass | partial | fail | unchecked
 created: YYYY-MM-DD
 description: <search words: the terms someone looking for this would type>
@@ -67,12 +67,13 @@ description: <search words: the terms someone looking for this would type>
 - refines::[[claims/<other>]] — <narrower conditions, or a more exact statement>
 ```
 
-One anchor kind per claim is the normal case; keep only the lines that apply. `verified` stays `unchecked` until a verifier other than the writer gives a verdict. At verification a `partial` is narrowed in place and verified again, and a `fail` is deleted. A claim that has passed is not rewritten: when it stops holding, change `status` and add one line to Relations. `check` requires it:
+One anchor kind per claim is the normal case; keep only the lines that apply. `verified` stays `unchecked` until a verifier other than the writer gives a verdict. At verification a `partial` is narrowed in place and verified again, and a `fail` is deleted. A claim that has passed is not rewritten. When it stops holding, set `status: withdrawn` and add one line to Relations; `check` requires it:
 
 ```md
-- superseded_by::[[claims/<newer>]] — <what the newer one corrects>
 - withdrawn::<why, and after what: an experiment and round, a source, a review>
 ```
+
+When a newer claim says the same thing more exactly, the newer claim replaces it: the old file is deleted, and the pages and relations that cited it are pointed at the newer one in the same change.
 
 ## Source note: `sources/<source-id>.md`
 
@@ -121,7 +122,6 @@ aliases: [<other names for the same idea>]
 <Conditions under which the claims were made, known failures, what must not be concluded.>
 
 ## Open
-- tension::[[tensions/<tension>]] — <one line>
 - question::[[questions/<question>]] — <one line>
 
 ## Related
@@ -132,33 +132,9 @@ Adapt the middle headings to the type. A comparison uses the dimensions compared
 
 Relation names in common use: `is_a`, `part_of`, `requires`, `enables`, `causes`, `measures`, `generalizes`, `contrasts_with`, `competes_with`, `explains`, `applies_to`.
 
-## Tension: `tensions/<the-question-in-dispute>.md`
-
-```md
----
-type: tension
-status: open                # open | narrowed | resolved
-created: YYYY-MM-DD
-description: <search words>
----
-# <The disagreement, as a question.>
-
-<Two or three sentences: what each side reports.>
-
-## Sides
-- supports::[[claims/<claim-a>]] — <side A, with its conditions>
-- contradicts::[[claims/<claim-b>]] — <side B, with its conditions>
-
-## What might explain it
-<The differences in conditions between the sides: model, scale, metric, data, date.>
-
-## What would settle it
-<The measurement or the source that would decide. This is a lead for `investigate`, or for an experiment.>
-```
-
-When it is settled, set `status: resolved`, say by which claims, and keep the file.
-
 ## Question: `questions/<the-question>.md`
+
+One form for both kinds of open point: something the cortex should know and does not, and a disagreement between its claims, written as the question in dispute. The research questions the cortex serves are not written here; they are in `profile.md` §1.
 
 ```md
 ---
@@ -166,31 +142,36 @@ type: question
 status: open                # open | narrowed | answered
 created: YYYY-MM-DD
 asked_by: <the user | a page | an add | a review>
+description: <search words>
 ---
-# <The question.>
+# <The question. For a disagreement: the point in dispute, as a question.>
+
+<Two or three sentences: what is asked. For a disagreement: what each side reports.>
 
 ## What we have
-- bears_on::[[claims/<claim>]] — <how>
+- bears_on::[[claims/<claim>]] — <what it says about the question, and under which conditions; for a disagreement, which side it is on>
 
-## What is missing
-<What kind of source or measurement could answer it.>
+## What might explain the disagreement
+<Only when claims disagree: the differences in conditions between the sides: model, scale, metric, data, date.>
+
+## What would answer it
+<The source or the measurement that would decide. This is a lead for `investigate`, or for an experiment.>
 
 ## Searched
 <What was looked for and where, with dates, so the next search starts further on.>
 ```
+
+When it is answered, set `status: answered`, say by which claims, and keep the file.
 
 ## `index.md`
 
 ```md
 # Cortex index
 
-> One line per page, tension and question: what it helps answer. Updated in the same commit as the change. Claims are not listed here; find them with `cortex.py claims`.
+> One line per page and question: what it helps answer. Updated in the same commit as the change. Claims are not listed here; find them with `cortex.py claims`.
 
 ## Pages
 - [[pages/<idea>]]: <the question it helps answer>
-
-## Open tensions
-- [[tensions/<tension>]]: <one line>
 
 ## Open questions
 - [[questions/<question>]]: <one line>

@@ -148,9 +148,9 @@ Commit code, log and plan together and push after every round that matters.
 
      | Kind | What is written |
      |---|---|
-     | `lesson` | A claim: `status: provisional`, anchor `experiment::` with the experiment name, the try, the round and the commit. Then the topic page it changes, citing it; a tension if it disagrees with a claim the lab holds; the gap it touches. |
+     | `lesson` | A claim: `status: provisional`, anchor `experiment::` with the experiment name, the try, the round and the commit. Then the topic page it changes, citing it; the gap it touches, or a new gap if it disagrees with a claim the lab holds. |
      | `source` | The source (`cortex add`), and its `quote` claims. |
-     | `correction` | What `cortex/profile.md` §4 says for the case: a tension while it is open which holds, or the claim withdrawn or superseded. |
+     | `correction` | What `cortex/profile.md` §4 says for the case: a gap while it is open which holds, or the claim withdrawn, or replaced by a more exact one. |
      | `question` | Try to answer it: from the cortex (`ask`), then from outside (`cortex investigate`). Write the answer in the lab step record, under `Answers`. What stays open becomes a row in `cortex/gap_map.md` and is put to the user. |
 
      Apply the test of [What-to-tell-the-lab] again: a note that fails it writes nothing, and the lab step record says so.

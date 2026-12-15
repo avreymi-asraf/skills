@@ -28,7 +28,7 @@ A new or heavily revised page passes all of these. Revise a page that fails; do 
 | Synthesis | It explains, distinguishes or concludes. It does not list what each source said in turn. |
 | Grounding | Every load-bearing sentence cites a claim, and the claim says that. Reasoning beyond the claims is labeled. |
 | Anchor honesty | A page resting only on `quote` claims says that this is what sources report. |
-| Conflict | Disagreement and unknowns are visible, and point to a tension or a question. |
+| Conflict | Disagreement and unknowns are visible, and point to a question. |
 | Findable | Title, aliases and its line in `index.md` let a future reader reach it. |
 
 ## Review checklist
@@ -37,12 +37,11 @@ Mechanical state first: `cortex.py check`, `cortex.py claims --status provisiona
 
 **Fix directly** (the cortex's own record settles it):
 
-- broken `[[links]]`; pages, tensions or questions missing from `index.md`, or index lines for files that are gone;
-- a page citing a superseded claim, where the newer claim says the same thing more exactly: cite the newer one;
+- broken `[[links]]`; pages or questions missing from `index.md`, or index lines for files that are gone;
 - a `provisional` claim that the record clearly settles (the second source is there; the experiment closed and its postmortem confirms or withdraws it);
-- two claims that say the same thing under the same conditions: keep the better-anchored one, mark the other `superseded`;
+- two claims that say the same thing under the same conditions: keep the better-anchored one, delete the other, and point its citations at the one kept;
 - two pages for one idea under different names: merge, keep an alias;
-- a tension whose sides are no longer both standing: mark it resolved and say by what.
+- a question about a disagreement whose sides are no longer both standing: mark it answered and say by what.
 
 **Investigate before changing:**
 
@@ -50,15 +49,15 @@ Mechanical state first: `cortex.py check`, `cortex.py claims --status provisiona
 - a sentence in a page with no claim under it that the page's conclusion depends on;
 - a claim generalized in a page beyond its conditions (another model, another metric, another population);
 - a page that leans on a withdrawn claim, where removing it changes the conclusion;
-- two pages that disagree and no tension between them;
-- a claim nobody cites that bears directly on an existing page or tension;
+- two pages that disagree and no question between them;
+- a claim nobody cites that bears directly on an existing page or question;
 - a `stated` claim that a source or a measurement could now replace.
 
 **Report and leave** (needs a decision the record does not make):
 
 - a contradiction with no clear loser;
 - a claim whose anchor cannot be found or opened;
-- a question or a tension whose priority no longer looks right;
+- a question whose priority no longer looks right;
 - anything about what the cortex is for.
 
 A profile may add checks of its own (a lab's profile adds its journal, its system pages and its experiments). Run them in the same pass.
@@ -74,7 +73,7 @@ After `add` or `investigate`:
 - Source: <id>, read: <full | partial | abstract only | not obtained>, route: <file | tool file | conversation, compared | none>
 - Claims added: <n> (<m> verified pass, <k> narrowed and verified again, <d> deleted, <u> waiting for verification)
 - Pages changed: <files, or none>
-- Tensions opened or changed: <files, or none>
+- Questions opened or changed: <files, or none>
 - Left as claims only: <n>, because <nothing asks for them yet | ...>
 - Best next step: <one question to investigate, or none>
 - Pending: <each fresh-context step this session could not start (a `verify`, an `add`), with its brief written out; or none>

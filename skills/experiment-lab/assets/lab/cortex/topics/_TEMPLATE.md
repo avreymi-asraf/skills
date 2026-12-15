@@ -19,7 +19,7 @@ updated: YYYY-MM-DD
 [Inference, worded as inference: what it suggests trying, doing differently or not repeating. Leave it out when the topic is background with nothing to conclude yet.]
 
 ## Open
-* [A tension (`[[tensions/<tension>]]`) or a gap (`G<n>` in `gap_map.md`), one line each.]
+* [A gap (`G<n>` in `gap_map.md`), one line each: what is not known, or where claims disagree.]
 
 ## See Also
 * [Other topic pages: `[[topics/<topic>]]`.]

@@ -88,7 +88,7 @@ The pack is a first look, not the sources: a part that did not fit ends at a lin
 - `cortex/gap_map.md` and `JOURNAL.md` → Active Sparks: is it one of the open questions, or does it open a better one?
 - `JOURNAL.md` → Experiment Matrix: is an experiment on this idea already open (`OPEN` in the Verdict column)? Then open a try in it; do not open a second experiment.
 - `JOURNAL.md` → Anti-Repeat Banlist: was it already refuted? Under which conditions?
-- `cortex/topics/`, `cortex/tensions/`, and the postmortems and lab step records in `experiments/`: what did earlier work learn that changes this idea? Follow a topic page down to the claims it cites: each says whether the lab saw it (`experiment`) or someone else reports it (`quote`), and under which conditions. `uv run .agents/skills/cortex/scripts/cortex.py claims --grep <term>` searches all claims by a word.
+- `cortex/topics/`, and the postmortems and lab step records in `experiments/`: what did earlier work learn that changes this idea? Follow a topic page down to the claims it cites: each says whether the lab saw it (`experiment`) or someone else reports it (`quote`), and under which conditions. `uv run .agents/skills/cortex/scripts/cortex.py claims --grep <term>` searches all claims by a word.
 - `EXPERIMENT_LANGUAGE.md` on the kept try branch (the system page `cortex/systems/<repo>.md` names it): can the idea be said in the repo's Experiment Language? Which extension point does it go into, and which shared components does it use? Creativity belongs in the idea, not in a new vocabulary or a new codebase. If the idea does not fit, that is the first thing to settle: either changing the language is the idea, or that change is an experiment of its own that comes first. An experiment repo with no Experiment Language yet gets one from its first experiment, whose one job is to connect the pipeline end to end.
 
 Run `uv run scripts/lab.py sync-repos` and then `check-drift` when the base may have moved.
@@ -193,9 +193,9 @@ A **lab step** is done in the lab on **one chosen try** ([operations.md](referen
 2. **Review the try**: its plan, its log, its code change against the experiment's base. Does the diff read as the idea? Did it run cleanly? Do the runs support what the log says?
 3. **Evaluate, when one is possible**: `lab.py evaluate --exp <id> --try <try name>` ([evaluation.md](references/evaluation.md)). With no `evaluate.py` in the repo the lab step has no number, and says so.
 4. **Write the conclusions into the lab**: a **lab step record** in the lab folder's `lab-steps.md` (the try, the commit, the evaluation's result, what this try shows about the idea and what it does not), and one change in the cortex per note:
-   - `lesson`: an **interim conclusion**. A claim in `cortex/claims/`: one sentence, `status: provisional`, anchor `experiment::` with the experiment, the try, the round and the commit, and the conditions. Work it into the topic page it changes, citing it; write a tension if it disagrees with a claim the lab holds; update the gap it touches.
+   - `lesson`: an **interim conclusion**. A claim in `cortex/claims/`: one sentence, `status: provisional`, anchor `experiment::` with the experiment, the try, the round and the commit, and the conditions. Work it into the topic page it changes, citing it; update the gap it touches, or write a gap if it disagrees with a claim the lab holds.
    - `source`: the source and its `quote` claims (`cortex add`).
-   - `correction`: what `cortex/profile.md` §4 says for the case: a tension, or the older claim withdrawn or superseded.
+   - `correction`: what `cortex/profile.md` §4 says for the case: a gap while it is open which holds, or the older claim withdrawn, or replaced by a more exact one.
    - `question`: try to answer it, from the cortex and then from outside (`cortex investigate`), and write the answer in the lab step record, under `Answers`. Only what stays open goes to the user, and to the gap map.
 5. Run the cortex check (`cortex/profile.md` §6) and publish the lab to its default branch at once: what is not there does not exist for anyone else.
 

@@ -28,7 +28,7 @@ The last item is one among the others. Most of the cortex comes from outside the
 
 ## 2. Layout
 
-The cortex is the `cortex/` folder. Where the `cortex` skill says *page*, read a topic page here; where it says *question*, read a row of `gap_map.md`.
+The cortex is the `cortex/` folder. Where the `cortex` skill says *page*, read a topic page here; where it says *question*, read a gap: a row of `gap_map.md`, whether it is something the cortex does not know or a point where its claims disagree.
 
 | Layer | Where | Holds |
 |---|---|---|
@@ -36,13 +36,12 @@ The cortex is the `cortex/` folder. Where the `cortex` skill says *page*, read a
 | | `experiments/<repo short name>/<experiment name>/` and the experiment's try branches | The lab's own experiments, as one more kind of source. This is what an `experiment` anchor points at. |
 | Claims | `cortex/claims/` | One claim per file: one sentence, its evidence, its conditions |
 | Synthesis | `cortex/topics/<topic>.md` | A **topic page**: what is known about one topic of the field, citing claims of every anchor. Its `kind` says what sort of topic it is (concept, method, result, dataset, tool, comparison, background). |
-| | `cortex/tensions/` | Two claims that disagree, and what would settle it |
-| | `cortex/gap_map.md` | What the cortex should know and does not, one row each |
+| | `cortex/gap_map.md` | What the cortex should know and does not, and where its claims disagree, one row each |
 | Map | `cortex/index.md` | The map of the field: its areas, and under each the topic pages. An area with nothing under it shows where the cortex is thin. Kept by hand, in the same commit as the page. |
 | | `cortex/log.md` | One line per operation on the cortex, and per experiment opened, evaluated or closed |
 | Beside the knowledge | `cortex/purpose.md`, `cortex/systems/<repo>.md` | What the lab is for; and one system page per experiment repo (where its Experiment Language is, its data and its limits, anchored to the code). They live here so that everything a reader needs is in one place; they are about the lab, not about the field. |
 
-Templates: `sources/_TEMPLATE.md`, `claims/_TEMPLATE.md`, `topics/_TEMPLATE.md`, `systems/_TEMPLATE.md`. A tension uses the skill's template.
+Templates: `sources/_TEMPLATE.md`, `claims/_TEMPLATE.md`, `topics/_TEMPLATE.md`, `systems/_TEMPLATE.md`.
 
 ## 3. Anchors
 
@@ -64,7 +63,7 @@ One place takes only what the lab did: the journal. A number on the Frontier and
 
 - Verified blindly when it is added (§6). At that moment it is still a draft and nothing has been concluded from it: a `partial` is narrowed in place to what the stored text carries and verified again; a `fail` is deleted. Whoever does it corrects the pages that cite it in the same commit (`cortex.py links`).
 - `provisional` until a second, independent source reports the same; then `confirmed`, which means "well reported".
-- An experiment of ours never changes the status of a `quote` claim, because the source still says what it says. The experiment writes its own claim, with `supports::` or `contradicts::` pointing at the quoted one, and a contradiction gets a tension: what held there, what held here, and the difference in conditions.
+- An experiment of ours never changes the status of a `quote` claim, because the source still says what it says. The experiment writes its own claim, with `supports::` or `contradicts::` pointing at the quoted one, and a contradiction gets a gap: what held there, what held here, and the difference in conditions.
 
 **An `experiment` claim:**
 
@@ -72,9 +71,9 @@ One place takes only what the lab did: the journal. A number on the Frontier and
 - `confirmed` when the experiment closes and its postmortem confirms it, with `verified: pass`. The close is its check.
 - `withdrawn` when it did not hold: at close, or when a later experiment shows it was an error or an artifact. The `withdrawn::` line names the experiment and round, and says why.
 
-**Every claim, once checked** (a `quote` claim after its verification; an `experiment` or `stated` claim from the start, because others act on it as soon as it is written): its sentence, evidence and conditions do not change and it is not deleted, even when a later source, experiment or re-check contradicts it. What the lab once held, and why it stopped, is part of the knowledge. It changes status instead: `withdrawn`, or `superseded` when a later claim says the same thing more exactly or under corrected conditions (`superseded_by::`).
+**Every claim, once checked** (a `quote` claim after its verification; an `experiment` or `stated` claim from the start, because others act on it as soon as it is written): its sentence, evidence and conditions do not change, even when a later source, experiment or re-check contradicts it. A claim that did not hold changes status to `withdrawn` and stays: what the lab once held, and why it stopped, is part of the knowledge. A claim that a later claim states more exactly or under corrected conditions is replaced by it: the old file is deleted, and the pages and relations that cited it are pointed at the later claim in the same commit (`cortex.py links`).
 
-When two claims disagree and it is not yet clear which holds: a tension, and both stay. A technical failure (crash, out-of-memory, missing credential) produces no claim at all.
+When two claims disagree and it is not yet clear which holds: a gap, and both stay. A technical failure (crash, out-of-memory, missing credential) produces no claim at all.
 
 ## 5. How the Cortex Grows
 
@@ -85,10 +84,10 @@ Mostly by its own operations, at any time. The experiment loop adds to it at fix
 | **Any time:** something about the field was read, found, or handed over by the user | `add`: store the source, write its claims, and work them into the topic pages they change. No gap or experiment has to ask for it. Gathering knowledge about the field is work of the lab in its own right, and a lab session with nothing else to do does this. |
 | A topic has claims and no page, or a page no longer says what its claims say | Write or rewrite the topic page, and put it under its area in `index.md`. A page is built as soon as a topic has enough claims to say something, whichever sources they come from. |
 | An area of the field in `index.md` is empty or thin | Read into it (`add`), or write the gap. |
-| A question the cortex cannot answer | A row in `gap_map.md`; `investigate` starts from the row and ends by updating it. |
-| Finding a direction for an experiment | `ask`: topic pages, tensions, the gap map; and the journal for the path so far. Read widely around the idea and `add` what was read. |
+| A question the cortex cannot answer, or two claims that disagree | A row in `gap_map.md`; `investigate` starts from the row and ends by updating it. |
+| Finding a direction for an experiment | `ask`: topic pages and the gap map; and the journal for the path so far. Read widely around the idea and `add` what was read. |
 | A round of a try ends with something to tell the lab | The try writes a note to the lab in its log and nothing in the cortex. |
-| A lab step on a try | For each `lesson` note: the claim (`provisional`, `experiment` anchor), worked into the topic page it changes; a tension if it disagrees with a claim the cortex holds; the gap it touches. A `source` note is an `add`; a `correction` is settled as §4 says; a `question` is an `ask`, then an `investigate`. |
+| A lab step on a try | For each `lesson` note: the claim (`provisional`, `experiment` anchor), worked into the topic page it changes; the gap it touches, or a new gap if it disagrees with a claim the cortex holds. A `source` note is an `add`; a `correction` is settled as §4 says; a `question` is an `ask`, then an `investigate`. |
 | An experiment closes | Its open claims are settled, `confirmed` or `withdrawn`, and the pages that cited them revised. If the idea ran cleanly, its final conclusion is written as a claim too. |
 | From time to time, and before a wide request that will choose a direction | `review`, with the additions in §7. |
 

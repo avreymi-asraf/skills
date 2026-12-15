@@ -510,7 +510,7 @@ def note_missing_system_page(repo: str) -> None:
 
 
 def cmd_init(_args: argparse.Namespace) -> None:
-    for folder in (CLONES_DIR, WORKTREES_DIR, EXPS_DIR, *(CORTEX_DIR / layer for layer in ("claims", "topics", "tensions", "systems", "sources/text"))):
+    for folder in (CLONES_DIR, WORKTREES_DIR, EXPS_DIR, *(CORTEX_DIR / layer for layer in ("claims", "topics", "systems", "sources/text"))):
         folder.mkdir(parents=True, exist_ok=True)
     print(f"[OK] Lab workspace ready at {LAB_ROOT}")
     print(f"     Clones of experiment repos: {rel(CLONES_DIR)}/   Local worktrees: {rel(WORKTREES_DIR)}/")
@@ -655,7 +655,7 @@ def cmd_context_pack(_args: argparse.Namespace) -> None:
         sections.append("## 4. Journal: the Path of the Research (`JOURNAL.md`)\n" + journal_for_pack(JOURNAL_PATH.read_text(encoding="utf-8"), cuts))
     sections.append(
         "## Reminders\n"
-        "* **Cross the idea with what the lab knows:** the topic pages and tensions of the cortex (knowledge of the field, from any source), "
+        "* **Cross the idea with what the lab knows:** the topic pages of the cortex (knowledge of the field, from any source), "
         "the open gaps, and the journal (Sparks, open experiments, the Banlist, earlier postmortems).\n"
         "* **Read around the idea, and add what was read** (`cortex add`). The cortex grows at any time, not only from experiments.\n"
         "* **Same Experiment Language:** the idea goes in at an extension point of `EXPERIMENT_LANGUAGE.md` and uses the shared components.\n"

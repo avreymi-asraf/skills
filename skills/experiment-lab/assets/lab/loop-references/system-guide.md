@@ -30,7 +30,7 @@ The rules are meaning, not locks. The hosting does not stop anyone from pushing 
 
 | Part | Where | What it is for | Who writes it |
 |---|---|---|---|
-| Cortex | Lab, `cortex/` | The knowledge base of the field, as wide as the lab can make it: sources (mostly from outside), claims, topic pages, tensions, the gap map, system pages. The experiments are one source among the others | The cortex operations at any time (`add`, `investigate`, `review`); lab steps and the close for what an experiment showed |
+| Cortex | Lab, `cortex/` | The knowledge base of the field, as wide as the lab can make it: sources (mostly from outside), claims, topic pages, the gap map, system pages. The experiments are one source among the others | The cortex operations at any time (`add`, `investigate`, `review`); lab steps and the close for what an experiment showed |
 | Journal | Lab, `JOURNAL.md` | The path of the research, growing like a tree: the baselines, the Sparks, every experiment's row, the Anti-Repeat Banlist. Only what the lab did and decided | `lab.py` (rows), lab steps, and whoever closes an experiment |
 | Lab folder | Lab, `experiments/<repo short name>/<experiment name>/` | The experiment as the lab sees it: `results.json` (who it is, its verdict, its kept try), `postmortem.md` at close, and the map of tries | `lab.py`, lab steps, and whoever closes |
 | Map of tries | Lab, `<lab folder>/tries.md` | One line per try: try branch, status, a comment of at most 100 characters | `new-try`, reduces, lab steps, the close |

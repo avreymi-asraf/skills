@@ -1,6 +1,6 @@
 ---
 type: claim
-status: provisional          # provisional | confirmed | withdrawn | superseded
+status: provisional          # provisional | confirmed | withdrawn
 verified: unchecked          # pass | partial | fail | unchecked. Never set by the writer.
 created: YYYY-MM-DD
 description: <the words someone looking for this knowledge would search for>
@@ -19,8 +19,7 @@ description: <the words someone looking for this knowledge would search for>
 
 ## Relations
 - supports::[[claims/<other>]] — <why>
-- contradicts::[[claims/<other>]] — <what exactly disagrees; then write the tension>
-<!-- How a claim is corrected, and when it no longer may be: `cortex/profile.md` §4. When a checked claim stops holding, change `status` and add one line here:
+- contradicts::[[claims/<other>]] — <what exactly disagrees; then write the gap>
+<!-- How a claim is corrected, and when it no longer may be: `cortex/profile.md` §4. When a checked claim stops holding, set `status: withdrawn` and add one line here:
 - withdrawn::<the source, or `<experiment name>` try `<try name>` round <n>> — <why it did not hold>
-- superseded_by::[[claims/<newer>]] — <what the newer claim corrects>
 -->

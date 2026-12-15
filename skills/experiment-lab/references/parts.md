@@ -78,7 +78,7 @@ The lab's knowledge base of its field, built with the `cortex` skill: as wide a 
 
 - **Sources.** What was read from outside, of any kind (`cortex/sources/`: a note per source and the text that was actually read), and the experiments themselves (the lab folder with its map of tries and lab step records, and the try branches).
 - **Claims** (`cortex/claims/`). One sentence per file, with an anchor (`experiment`: name, try, round, commit; `quote`: the source's words; `stated`: the user), the conditions it holds under, and a status. A claim is corrected in place only at its blind verification; after that, and for an `experiment` claim from the start, it changes status and is never rewritten (the profile's §4). An interim conclusion enters here as `provisional` and is settled when its experiment closes.
-- **Synthesis.** `topics/` (what is known about a topic, citing claims of every anchor), `tensions/` (two claims that disagree), `gap_map.md` (open questions). These are rewritten whenever understanding changes. Also `index.md` and `log.md`.
+- **Synthesis.** `topics/` (what is known about a topic, citing claims of every anchor), `gap_map.md` (open questions, and disagreements between claims). These are rewritten whenever understanding changes. Also `index.md` and `log.md`.
 
 *Shows when wrong:* a topic page states as the lab's own result something only a paper reports. A claim is edited in place and the pages that cited it now say something nobody checked. Claims pile up and no topic page changes. The cortex holds only what the lab's experiments showed, and nothing is added unless a gap asks. Provisional claims of closed experiments are still provisional.
 

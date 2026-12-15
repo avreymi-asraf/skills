@@ -15,6 +15,4 @@
 ### [Area]
 * [[topics/<topic>]]: [one line: what the page says]
 
-## Tensions (`tensions/`)
-
 ## Experiment Repo Systems (`systems/`)

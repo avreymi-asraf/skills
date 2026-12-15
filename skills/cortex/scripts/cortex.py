@@ -14,7 +14,7 @@
     uv run cortex.py pairs [--all]
 
 It reads the files and decides nothing about content: whether a claim is worth writing, whether a
-page explains well and whether a tension is settled are judgments, and stay with the agent.
+page says what its claims say and whether a question is answered are judgments, and stay with the agent.
 Run it from the folder that contains the cortex. Files whose name starts with "_" are templates.
 """
 
@@ -28,9 +28,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ANCHORS = ("quote", "experiment", "stated")
-CLAIM_STATUS = ("provisional", "confirmed", "withdrawn", "superseded")
+CLAIM_STATUS = ("provisional", "confirmed", "withdrawn")
 VERIFIED = ("pass", "partial", "fail", "unchecked")
-DEAD = ("withdrawn", "superseded")
 
 SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9.-]*$")
 LINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
@@ -208,7 +207,7 @@ def not_obtained(meta: dict) -> bool:
 
 def waiting(claim: Node) -> bool:
     """A live quoted claim that no blind verifier has judged yet: what `pairs` shows and `check` counts."""
-    return (claim.meta.get("status") not in DEAD and claim.meta.get("verified", "unchecked") == "unchecked"
+    return (claim.meta.get("status") != "withdrawn" and claim.meta.get("verified", "unchecked") == "unchecked"
             and any(ev.kind == "quote" and ev.quotes for ev in claim.evidence))
 
 
@@ -219,10 +218,10 @@ def check_claim(cx: Cortex, node: Node, errors: list, review: list) -> None:
     verified = node.meta.get("verified")
     if verified is not None and verified not in VERIFIED:
         errors.append(f"{node.rel}: verified '{verified}' is not one of {', '.join(VERIFIED)}")
-    if verified == "fail" and status not in DEAD:
+    if verified == "fail" and status != "withdrawn":
         errors.append(f"{node.rel}: verified: fail, so the evidence does not carry the sentence; "
                       "delete it if it never passed verification, withdraw it if it did")
-    if verified == "partial" and status not in DEAD:
+    if verified == "partial" and status != "withdrawn":
         review.append(f"{node.rel}: verified: partial, so the sentence says more than its evidence; "
                       "narrow it in place, set it back to unchecked and verify again")
     if not node.title:
@@ -259,13 +258,11 @@ def check_claim(cx: Cortex, node: Node, errors: list, review: list) -> None:
             if not re.search(r"\d{4}-\d{2}-\d{2}", ev.rest):
                 errors.append(f"{node.rel}: stated:: needs who said it and a date (YYYY-MM-DD)")
 
-    relation_names = {name for name, _ in node.relations}
-    if status == "superseded" and not any(n == "superseded_by" and LINK_RE.search(r) for n, r in node.relations):
-        errors.append(f"{node.rel}: superseded, with no 'superseded_by::[[claims/...]]' line")
-    if status == "withdrawn" and not any(n == "withdrawn" and r for n, r in node.relations):
+    explained = any(name == "withdrawn" and rest for name, rest in node.relations)
+    if status == "withdrawn" and not explained:
         errors.append(f"{node.rel}: withdrawn, with no 'withdrawn::<why, and after what>' line")
-    if status not in DEAD and relation_names & {"superseded_by", "withdrawn"}:
-        errors.append(f"{node.rel}: has a superseded_by:: or withdrawn:: line but status is '{status}'")
+    if status != "withdrawn" and explained:
+        errors.append(f"{node.rel}: has a withdrawn:: line but status is '{status}'")
 
 
 def cmd_check(cx: Cortex, args: argparse.Namespace) -> None:
@@ -286,14 +283,10 @@ def cmd_check(cx: Cortex, args: argparse.Namespace) -> None:
             continue  # routing pages (index, profile, log) and source notes carry no claims of their own
 
         cited = [claim_paths[p] for _, p in links if p in claim_paths]
-        settled = node.meta.get("status") in ("resolved", "answered")
+        answered = node.meta.get("status") == "answered"  # an answered question keeps the claims it was about
         for claim in cited:
-            if claim.meta.get("status") in DEAD and not settled:
-                review.append(f"{node.rel}: cites {claim.meta['status']} claim {claim.rel}")
-        if not cited and "anchor" not in node.meta:
-            review.append(f"{node.rel}: {node.kind} page cites no claim")
-        if node.kind == "tension" and len({c.path for c in cited}) < 2:
-            review.append(f"{node.rel}: a tension names fewer than two claims")
+            if claim.meta.get("status") == "withdrawn" and not answered:
+                review.append(f"{node.rel}: cites withdrawn claim {claim.rel}")
         if index and node.path not in indexed:
             review.append(f"{node.rel}: not in index.md")
 
