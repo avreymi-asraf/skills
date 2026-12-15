@@ -66,8 +66,8 @@ A wrong belief produces a family of mistakes; the one the user rejected only sur
 | "The job is to produce a number." | Evaluation on leaked data; the best seed reported; numbers from two evaluation versions compared; a threshold tuned on held-out data | `purpose.md` §3 is empty or generic; data rules missing from the system page |
 | "This experiment is my codebase." | A private loader; a copied script per variant; a shared component forked; a diff that is mostly plumbing | `EXPERIMENT_LANGUAGE.md` is missing or vague, or did not reach the subagent that wrote the code |
 | "The cortex is where things get written down." | One experiment's settings in a topic page; a claim per sentence of a paper; a page per source. Or the opposite: a lesson everyone needs, left in a branch log | `cortex/profile.md` §1 does not say what is worth writing from each kind of source; the log template has no `For the lab` line |
-| "What is written in the cortex is known." | A paper's result presented as the lab's finding; a Banlist entry that rests on a quote; a plan built on a withdrawn claim; two contradicting results averaged into "mixed" | The anchor of a claim does not reach the page; the topic page template has no `Rests on` line; nothing asks for a gap when claims disagree |
-| "The cortex is the memory of our experiments." | Nothing added unless a gap asks; outside results treated as second-rate; directions that only follow the last experiment; a field the lab does not know | The vocabulary and `cortex/profile.md` §1 describe the cortex by the experiments; a `quote` anchor is called a hypothesis |
+| "What is written in the cortex is known." | A paper's result presented as the lab's finding; a Banlist entry that rests on an outside source; a plan built on a withdrawn claim; two contradicting results averaged into "mixed" | The basis of a claim does not reach the page; the topic page template has no `Rests on` line; nothing asks for a gap when claims disagree |
+| "The cortex is the memory of our experiments." | Nothing added unless a gap asks; outside results treated as second-rate; directions that only follow the last experiment; a field the lab does not know | The vocabulary and `cortex/profile.md` §1 describe the cortex by the experiments; a claim from an outside source is called a hypothesis |
 | "A new direction is the next item on the list." | Ten experiments on one knob; never reading outside the lab; never questioning the task itself | The far goal is unwritten; every Spark is a follow-up, because that is what the postmortem asks for |
 | "Wide means finish." | No report of what was assumed; a direction chosen without crossing it with the cortex; a run that answers nothing left to burn GPU hours | `AGENTS.md` §1; nothing asks for a run plan |
 | "The user has to approve." | Approval asked at every step of a wide request | A level, a mode or an "ask before" left somewhere in the content |
@@ -92,7 +92,7 @@ The lab's `AGENTS.md` holds this as a few short lines (its last section), so tha
 
 ## Words that carry judgment here
 
-"Experiment", "round", "conclusion", "finding", "refuted", "provisional", "baseline", "kept", "exhausted", "a new direction", "worth trying". Each has one meaning, written once in the vocabulary. The user may think in another language than the lab is written in (ניסוי comes out as experiment, trial or test, and each brings its own associations), so agree on cases and not on sentences:
+"Experiment", "round", "conclusion", "finding", "refuted", "interim", "baseline", "kept", "exhausted", "a new direction", "worth trying". Each has one meaning, written once in the vocabulary. The user may think in another language than the lab is written in (ניסוי comes out as experiment, trial or test, and each brings its own associations), so agree on cases and not on sentences:
 
 - "The run crashed after one step. Is the experiment closed?"
 - "A paper says this method collapses. Is that a finding of the lab?"

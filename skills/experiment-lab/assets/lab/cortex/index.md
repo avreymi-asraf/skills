@@ -1,9 +1,9 @@
 # Cortex Index (`index.md`)
 
-> The map of the field, as this cortex knows it. Topic pages are listed under the area of the field they belong to, one line each, updated in the same commit as the page. Read it to find the pages a task needs before opening them, and to see where the cortex is thin. Claims and sources are not listed here: find them with `cortex.py claims --grep <term>` and `cortex.py similar` (`profile.md` §6).
+> The map of the field, as this cortex knows it. Topic pages are listed under the area of the field they belong to, one line each, updated in the same commit as the page. Read it to find the pages a task needs before opening them, and to see where the cortex is thin. Claims and sources are not listed here: reach them through the pages, or with `cortex.py claims --grep <term>` (`profile.md` §6).
 
 ## Steering
-* [[profile]]: what this cortex is for, its layout, anchors, and how it grows
+* [[profile]]: what this cortex is for, its layout, its sources, and how it grows
 * [[purpose]]: what the lab is for, the far goal, how results are judged
 * [[gap_map]]: what the cortex should know and does not
 * [[log]]: one line per operation on the cortex

@@ -1,68 +1,66 @@
-# Quality gate and review checklist
+# Quality gate, consolidate checklist and reports
 
-Read this before finishing a substantial `add`, and during `review`.
+Read this before finishing a substantial `add`, and during a `consolidate`. The tests are questions for an agent's judgment; none of them is run by the script.
 
-## The claim gate
+## A claim
 
-A new claim passes when a reader who sees only the claim file would agree with each line:
+A reader who sees only the claim file and its sources would agree with each line:
 
 | Test | Passes when |
 |---|---|
 | One thing | The sentence can be true or false as a whole. No "and" that joins two separable statements. |
-| Anchored | There is an evidence item, of a kind the profile accepts. |
-| No wider than the anchor | The sentence says what the evidence carries and stops there: same scope, same strength, same conditions. |
-| Conditions present | What it was true under is written, or said to be unstated. |
-| Findable | The `description` holds the words someone would search for. |
-| Not a duplicate | `cortex.py claims --grep` shows no claim that already says this under the same conditions. |
+| Worth keeping | It is not trivial, it is new to this cortex, and it would change a page or an answer. |
+| No wider than its sources | The sentence says what the sources carry and stops there: same scope, same strength, same conditions. |
+| Findable basis | Each source is named with a place a checker can go straight to. |
+| Honest basis | The words say which sources are first-hand and which repeat another. They do not count. |
+| Conditions and date | What it was true under is written, with when. |
+| Not a second copy | No claim already says this under the same conditions. |
 
-A claim that fails "no wider than the anchor" is the common one. Narrow the sentence; do not look for stronger words in the source. This is the test a blind verifier applies from the output of `cortex.py pairs`: `partial` means it failed here.
+"No wider than its sources" is the one that fails most. Narrow the sentence; do not look for stronger words in the source.
 
-## The page gate
-
-A new or heavily revised page passes all of these. Revise a page that fails; do not only record that it failed.
+## A page
 
 | Test | Passes when |
 |---|---|
-| Purpose | It answers a question the profile's reader really brings, more than once. |
-| Boundary | It is about one idea. It is not one source's summary, and not a fragment of a wider page. |
-| Synthesis | It explains, distinguishes or concludes. It does not list what each source said in turn. |
-| Grounding | Every load-bearing sentence cites a claim, and the claim says that. Reasoning beyond the claims is labeled. |
-| Anchor honesty | A page resting only on `quote` claims says that this is what sources report. |
-| Conflict | Disagreement and unknowns are visible, and point to a question. |
-| Findable | Title, aliases and its line in `index.md` let a future reader reach it. |
+| Purpose | It answers something a reader with the profile's questions really asks. |
+| One idea | It is about one idea, entity or question. It is not one source's summary, and not a fragment of a wider page. |
+| Fusion | It explains, weighs or concludes. It does not list what each source said in turn. |
+| Traceable | Wherever a reader would ask "says who?", a claim is linked, and the claim says that. |
+| Weight | It says what its points rest on: reported, observed, told; one source or several that are really separate. |
+| Time | What was true of a moment is written with that moment. |
+| Difference | Where sources differ, it says who holds what and under which conditions. Unknowns point to a question. |
+| Findable | Its title, its aliases and its line in the index let a future reader reach it. |
 
-## Review checklist
+Revise a page that fails; do not only record that it failed.
 
-Mechanical state first: `cortex.py check`, `cortex.py claims --status provisional`.
+## Consolidate checklist
 
-**Fix directly** (the cortex's own record settles it):
+Mechanical state first: `cortex.py check`, `cortex.py claims --unplaced`, `cortex.py claims --status draft`. Then, for the area chosen:
 
-- broken `[[links]]`; pages or questions missing from `index.md`, or index lines for files that are gone;
-- a `provisional` claim that the record clearly settles (the second source is there; the experiment closed and its postmortem confirms or withdraws it);
-- two claims that say the same thing under the same conditions: keep the better-anchored one, delete the other, and point its citations at the one kept;
-- two pages for one idea under different names: merge, keep an alias;
-- a question about a disagreement whose sides are no longer both standing: mark it answered and say by what.
+**Do** (what the cortex holds settles it):
 
-**Investigate before changing:**
+- place each claim that sits in no page; create a page where several meet on an idea no page holds;
+- merge two pages for one idea, keeping an alias; split a page that answers independent questions; dissolve a page that follows one source;
+- rewrite a page that its claims have moved past, or that states an old moment as the present;
+- join two claims that say the same thing under the same conditions: keep the better one, move the other's sources into its basis, delete the other, point every link at the one kept;
+- correct a page that rests on a withdrawn claim;
+- write a question between two claims that cannot both hold and have none; mark a question the claims now answer, and fold the answer into its page;
+- fix broken links; give every page and open question its line in the index; move an area that has grown too long to an index page of its own.
 
-- a page that is one source's summary;
-- a sentence in a page with no claim under it that the page's conclusion depends on;
-- a claim generalized in a page beyond its conditions (another model, another metric, another population);
-- a page that leans on a withdrawn claim, where removing it changes the conclusion;
-- two pages that disagree and no question between them;
-- a claim nobody cites that bears directly on an existing page or question;
-- a `stated` claim that a source or a measurement could now replace.
+**Look into before changing:**
 
-**Report and leave** (needs a decision the record does not make):
+- a point a page's conclusion depends on, with no claim behind it;
+- a claim that a page applies beyond its conditions (another model, another year, another population);
+- a basis whose words no longer fit its sources (a source since found to repeat another);
+- two pages in different areas that bear on each other and do not say so.
 
-- a contradiction with no clear loser;
-- a claim whose anchor cannot be found or opened;
-- a question whose priority no longer looks right;
-- anything about what the cortex is for.
+**Report and leave** (it needs a decision the cortex does not hold):
 
-A profile may add checks of its own (a lab's profile adds its journal, its system pages and its experiments). Run them in the same pass.
+- two claims that cannot both hold, with no clear loser;
+- a source whose raw original or text can no longer be found;
+- anything about what the cortex is for, or how its areas are divided.
 
-**Patterns matter more than cases.** The same fault in several places (claims without conditions, pages built from one source, one experiment's settings in the synthesis) means something in how agents write to this cortex should change: usually a line in the profile or a field in a template. Say so in the report, and do not patch each case as if it stood alone.
+**A fault that repeats matters more than its cases.** The same thing in several places (claims with no date, pages that follow one source, bases that count) means something in how agents write to this cortex should change: usually a line of the profile or a field of a template. Say so in the report, and do not patch each case as if it stood alone.
 
 ## Reports
 
@@ -70,19 +68,21 @@ After `add` or `investigate`:
 
 ```md
 ## Cortex update
-- Source: <id>, read: <full | partial | abstract only | not obtained>, route: <file | tool file | conversation, compared | none>
-- Claims added: <n> (<m> verified pass, <k> narrowed and verified again, <d> deleted, <u> waiting for verification)
+- Source: <id>, read: <full | partial | not obtained>, route: <file | tool file | conversation, compared | written here | none>
+- Claims: <n> new, <m> existing claims this source joined
+- Verified: <h> hold, <k> narrowed and verified again, <d> deleted, <u> waiting
 - Pages changed: <files, or none>
 - Questions opened or changed: <files, or none>
-- Left as claims only: <n>, because <nothing asks for them yet | ...>
+- In no page yet: <n>, for `consolidate`
 - Best next step: <one question to investigate, or none>
-- Pending: <each fresh-context step this session could not start (a `verify`, an `add`), with its brief written out; or none>
+- Pending: <each fresh-context step this session could not start, with its brief written out; or none>
 ```
 
-After `review`, in the user's language:
+After `consolidate`, in the user's language:
 
-- **Fixed:** what changed, grouped by kind, with file names.
-- **Needs you:** each open item as a question, with the two readings and the evidence for each.
-- **Patterns:** a fault that repeats, and what it suggests changing.
-- **Not checked:** what the pass could not reach.
+- **Area:** which one, and why it was chosen.
+- **Changed:** pages created, merged, split and rewritten; claims joined; questions answered or written; with file names.
+- **Needs you:** each open item as a question, with the two readings and what speaks for each.
+- **Repeats:** a fault that recurs, and what it suggests changing.
+- **Not reached:** the areas this pass did not touch, and how many claims still sit in no page.
 - **Pending:** fresh-context steps the pass could not start, with their briefs.

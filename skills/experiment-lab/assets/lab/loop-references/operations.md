@@ -71,7 +71,7 @@ One log entry per round, appended to `notes/$E/log.md`:
 * **Decided:** [what this changes; was the plan updated; next step]
 * **For the lab:** [None, or one item per line:]
   * `lesson` — [one sentence] — anchor: commit `<sha>`, run `02-held-out` — conditions: [model, data and split, what was fixed]
-  * `source` — [one sentence] — anchor: [link], "[the quoted words]" — conditions: [the source's own setting]
+  * `source` — [one sentence] — anchor: [link], [the place in it; the words themselves when the wording or a number matters] — conditions: [the source's own setting]
   * `correction` — [one sentence] — anchor: `claims/<claim>`, and the evidence — conditions: [...]
   * `question` — [what is missing and why it matters] — continuing under: [the assumption]
 * **Signal:** working | ready | failed | blocked
@@ -148,9 +148,9 @@ Commit code, log and plan together and push after every round that matters.
 
      | Kind | What is written |
      |---|---|
-     | `lesson` | A claim: `status: provisional`, anchor `experiment::` with the experiment name, the try, the round and the commit. Then the topic page it changes, citing it; the gap it touches, or a new gap if it disagrees with a claim the lab holds. |
-     | `source` | The source (`cortex add`), and its `quote` claims. |
-     | `correction` | What `cortex/profile.md` §4 says for the case: a gap while it is open which holds, or the claim withdrawn, or replaced by a more exact one. |
+     | `lesson` | A claim: `status: draft`, its basis naming this lab step's record (experiment name, try, commit) and saying that the experiment is open. Then the topic page it changes, linking it; the gap it touches, or a new gap if it disagrees with a claim the lab holds. |
+     | `source` | The source (`cortex add`), and the claims drawn from it. |
+     | `correction` | What `cortex/profile.md` §4 says for the case: a gap while it is open which holds, or the claim withdrawn, or joined with one that says the same thing. |
      | `question` | Try to answer it: from the cortex (`ask`), then from outside (`cortex investigate`). Write the answer in the lab step record, under `Answers`. What stays open becomes a row in `cortex/gap_map.md` and is put to the user. |
 
      Apply the test of [What-to-tell-the-lab] again: a note that fails it writes nothing, and the lab step record says so.
@@ -165,7 +165,7 @@ Commit code, log and plan together and push after every round that matters.
 
 1. **Every live try** gets one of two things first: a lab step, when it holds something the conclusion should rest on; or a comment in its line of the map saying why it needs none. A try that only repeats a sibling is reduced into it (§4).
 2. **Aggregate.** Write `postmortem.md` in the lab folder from the lab step records: what each try showed, what they show together, the verdict, why things went this way, one or two Sparks.
-3. **Settle the cortex**: every provisional claim of this experiment becomes `confirmed` or `withdrawn`; when the idea ran cleanly, its final conclusion is written as a claim too.
+3. **Settle the cortex**: every claim of this experiment is settled as `cortex/profile.md` §4 says (withdrawn, or kept with its basis rewritten) and verified; when the idea ran cleanly, its final conclusion is written as a claim too.
 4. **Kept or not**: name the try branch later experiments should start from, or say why none.
 5. **Record it**: `uv run scripts/lab.py record-verdict --exp 02 ...`. It sets the verdict and the kept try, completes the journal row, and sets every try that is still `live` to `closed`. It publishes this together with everything written in steps 2 to 4 that is not published yet. What is written by hand afterwards (Frontier, Sparks, the Banlist) is published with `lab.py publish`.
 

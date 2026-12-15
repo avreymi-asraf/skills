@@ -1,6 +1,6 @@
 ---
 type: system
-anchor: code           # this page is grounded in the experiment repo's code (Fingerprint below), not in claims
+basis: code            # this page rests on the experiment repo's code (Fingerprint below), not on claims
 repo: <experiment repo>
 status: fresh
 updated: YYYY-MM-DD

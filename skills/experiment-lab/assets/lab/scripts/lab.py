@@ -510,7 +510,7 @@ def note_missing_system_page(repo: str) -> None:
 
 
 def cmd_init(_args: argparse.Namespace) -> None:
-    for folder in (CLONES_DIR, WORKTREES_DIR, EXPS_DIR, *(CORTEX_DIR / layer for layer in ("claims", "topics", "systems", "sources/text"))):
+    for folder in (CLONES_DIR, WORKTREES_DIR, EXPS_DIR, *(CORTEX_DIR / layer for layer in ("claims", "topics", "systems", "sources/extract"))):
         folder.mkdir(parents=True, exist_ok=True)
     print(f"[OK] Lab workspace ready at {LAB_ROOT}")
     print(f"     Clones of experiment repos: {rel(CLONES_DIR)}/   Local worktrees: {rel(WORKTREES_DIR)}/")
@@ -1206,7 +1206,7 @@ def cmd_record_verdict(args: argparse.Namespace) -> None:
         print(f"[NEXT] {rel(exp.folder)}/postmortem.md is still the template: write it.")
     if kept != "none":
         print(f"[NEXT] Name the kept try on the system page: `> Branch: {exp.branch(kept)}` in cortex/systems/{exp.repo}.md.")
-    print("[NEXT] By hand: settle this experiment's provisional claims, and update Frontier, Sparks and the Banlist.")
+    print("[NEXT] By hand: settle this experiment's claims (cortex/profile.md §4), and update Frontier, Sparks and the Banlist.")
 
 
 def cmd_cleanup_worktree(args: argparse.Namespace) -> None:

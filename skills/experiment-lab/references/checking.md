@@ -12,7 +12,7 @@ Run this before the first wide request, after any change of structure (a part mo
 - `uv` only: no `pip install`, bare `python` or `python3`, or virtual-environment commands in any doc, skill, template or script of the lab.
 - Every experiment repo's system page names the branch whose `EXPERIMENT_LANGUAGE.md` is current, and that file has shared components with their files and named extension points. Compare it with the code on that branch.
 - One entry point: `AGENTS.md`. The README, the journal and the cortex index do not each claim to be the page to read first.
-- The cortex check passes: `uv run .agents/skills/cortex/scripts/cortex.py check --also experiments`. Read what it lists for review.
+- The cortex check passes: `uv run .agents/skills/cortex/scripts/cortex.py check`. Read what it lists for review.
 - Every pointer leads to content. A line that says "read X before writing code" where X is a list of empty headings teaches agents to skip pointers.
 - No example content that looks real: a sample gap, Spark, experiment row or experiment repo left from a template will be picked up and worked on.
 - Nothing an agent needs lives outside the repo ([Running anywhere](running-anywhere.md)).
@@ -53,7 +53,7 @@ Clone the lab into an empty folder and run every command against a scratch exper
 
 ## 5. Housekeeping
 
-A lab that has run for a while collects leftovers that later agents read as state: worktrees of closed experiments, branches that are no experiment or try, lines of a map of tries still `live` that nobody works, Sparks that were done, experiments opened and never closed (rows still marked `OPEN` in the journal's matrix). List them for the user with what each is; remove only what the user confirms. The cortex's own upkeep is the `cortex` skill's review, with the lab's additions in `cortex/profile.md`.
+A lab that has run for a while collects leftovers that later agents read as state: worktrees of closed experiments, branches that are no experiment or try, lines of a map of tries still `live` that nobody works, Sparks that were done, experiments opened and never closed (rows still marked `OPEN` in the journal's matrix). List them for the user with what each is; remove only what the user confirms. The cortex's own upkeep is the `cortex` skill's `consolidate`, with the lab's additions in `cortex/profile.md`.
 
 ## Signs, and the part they point to
 
@@ -65,10 +65,10 @@ A lab that has run for a while collects leftovers that later agents read as stat
 | The plan is never edited after the first round | The plan reads as a contract | Vocabulary, plan template |
 | Agents invent folders or files for their rounds | The templates have no home for what a round produces | Templates, `lab.py new-exp` |
 | The cortex fills with one experiment's settings | The two readers are not separated | Loop skill: what to tell the lab |
-| A topic page presents a paper's result as something the lab found; a Banlist entry rests on a paper | The anchor of a claim does not reach the page, or the page does not say which kinds of source it rests on | `cortex/profile.md` (anchors), topic page template (`Rests on`), vocabulary |
+| A topic page presents a paper's result as something the lab found; a Banlist entry rests on a paper | The basis of a claim does not reach the page, or the page does not say which kinds of source it rests on | `cortex/profile.md` §3 (sources), topic page template (`Rests on`), vocabulary |
 | Claims pile up and no topic page changes | Fusion has no moment | `cortex/profile.md` (moments) |
-| The cortex holds little beyond what the lab's own experiments showed; agents read outside only when a gap asks | The cortex is described as the lab's memory of its experiments, or a `quote` claim as a mere hypothesis | `AGENTS.md` vocabulary, `cortex/profile.md` §1 and §3, loop skill: find a direction |
-| Claims of a closed experiment are still provisional | Closing does not list them | Loop skill: close; postmortem template |
+| The cortex holds little beyond what the lab's own experiments showed; agents read outside only when a gap asks | The cortex is described as the lab's memory of its experiments, or a claim from an outside source as a mere hypothesis | `AGENTS.md` vocabulary, `cortex/profile.md` §1 and §3, loop skill: find a direction |
+| Claims of a closed experiment are still marked interim | Closing does not list them | Loop skill: close; postmortem template |
 | A lesson everyone needed is found only in a branch log | Same root, other direction; or the round entry has no "For the lab" line, or no lab step was run on that try | Log template, the map of tries |
 | Each experiment has its own layout, loader or loop; a diff is mostly plumbing | `EXPERIMENT_LANGUAGE.md` is missing or names no extension points, the system page points to the wrong branch, or the language did not reach the subagent that wrote the code | `EXPERIMENT_LANGUAGE.md`, system page (`> Branch:`), plan template, `AGENTS.md` attention section |
 | An agent codes around a shared component instead of fixing it | Nothing says a shared component may be fixed for everyone, or how | `EXPERIMENT_LANGUAGE.md`, `AGENTS.md` (the lab's and the try's) |

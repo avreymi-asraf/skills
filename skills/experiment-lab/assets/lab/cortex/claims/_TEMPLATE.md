@@ -1,25 +1,22 @@
 ---
 type: claim
-status: provisional          # provisional | confirmed | withdrawn
-verified: unchecked          # pass | partial | fail | unchecked. Never set by the writer.
+status: draft                # draft | checked | withdrawn. `checked` only on the verdict of an agent that did not write the claim.
 created: YYYY-MM-DD
 description: <the words someone looking for this knowledge would search for>
 ---
 # <One sentence that can be true or false, written for a reader who has seen neither the source nor the experiment.>
 
-## Evidence
-<!-- Keep the line that applies. A claim can have several evidence items. -->
-- quote::[[sources/<source-id>]] — <section or page>
-  > <verbatim words from the stored text. Use [...] for an omission.>
-- experiment::`<experiment name>` try `<try name>` round <n> @ `<commit>` — <what was measured and on what; the run files are in `notes/<experiment name>/runs/<nn>-<short-name>/` at that commit>
-- stated::<who>, YYYY-MM-DD — <in what context>
+## Basis
+<In words, how strong this is. For outside sources: which are first-hand and which repeat another. For an experiment: how many tries and runs, and "interim: the experiment is open" until it closes.>
+<!-- Keep the lines that apply. A claim can rest on several sources; each names the place in it. -->
+- [[sources/<source-id>]], <section or page> — <what it says there>
+  > <a quote, when the exact wording or number matters. Use [...] for an omission.>
+- [[experiments/<repo short name>/<experiment name>/lab-steps]], lab step `<try name>` @ `<commit>` — <what was measured and on what; the run files are in `notes/<experiment name>/runs/<nn>-<short-name>/` at that commit>
 
 ## Conditions
-<The setting the claim holds under. For a quote: the source's own setting (model, data, scale, domain, year). For an experiment: experiment repo and try branch, model, data and split, metric and evaluation version (`evaluation_version` in the lab step record), what was held fixed. A reader uses this to decide whether the claim applies to their case.>
+<The setting the claim holds under, and when. For an outside source: the source's own setting (model, data, scale, domain, year). For an experiment: experiment repo and try branch, model, data and split, metric and evaluation version (`evaluation_version` in the lab step record), what was held fixed. A reader uses this to decide whether the claim applies to their case.>
+<!-- How a claim is changed: `cortex/profile.md` §4. When it turns out not to hold, set `status: withdrawn`, keep the file, and add at its end:
 
-## Relations
-- supports::[[claims/<other>]] — <why>
-- contradicts::[[claims/<other>]] — <what exactly disagrees; then write the gap>
-<!-- How a claim is corrected, and when it no longer may be: `cortex/profile.md` §4. When a checked claim stops holding, set `status: withdrawn` and add one line here:
-- withdrawn::<the source, or `<experiment name>` try `<try name>` round <n>> — <why it did not hold>
+## Withdrawn
+YYYY-MM-DD: <the source, or `<experiment name>` try `<try name>`> — <why it did not hold>
 -->

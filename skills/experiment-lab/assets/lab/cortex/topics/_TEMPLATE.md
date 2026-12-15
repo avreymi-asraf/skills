@@ -10,7 +10,7 @@ updated: YYYY-MM-DD
 > **Rests on:** [outside sources | the lab's experiments | both, marked sentence by sentence]
 
 ## What Is Known
-[What is known about the topic, from every source the cortex has. A page is about a topic, never about one source. Every sentence that carries weight ends with its claim: `([[claims/<claim>]])`; a provisional one is cited as such: `(provisional, [[claims/<claim>]])`. Say "reported" for what a source reports and "we found" for what an experiment of the lab saw.]
+[What is known about the topic, from every source the cortex has. A page is about a topic, never about one source. Wherever a reader would ask "says who?", the claim is linked: `([[claims/<claim>]])`; a claim from an experiment that is still open is linked as such: `(interim, [[claims/<claim>]])`. Say "reported" for what a source reports and "we found" for what an experiment of the lab saw.]
 
 ## Where It Stops Holding
 [The conditions the claims were made under, where sources disagree, and what nobody has tested.]

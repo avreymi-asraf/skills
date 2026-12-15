@@ -3,22 +3,23 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""cortex.py - the mechanical checks of a cortex, standard library only.
+"""cortex.py - the exact part of keeping a cortex, standard library only.
 
-    uv run cortex.py store  <source-id> [--file PATH] [--part NAME]   # text from the file, or from stdin
-    uv run cortex.py store  <source-id> --compare [--file PATH]       # a second copy: which stored passages it lacks
-    uv run cortex.py check  [--cortex cortex] [--sources DIR] [--also DIR] [--strict]
-    uv run cortex.py claims [--status S] [--anchor K] [--from TEXT] [--grep TEXT]
-    uv run cortex.py links <node>
-    uv run cortex.py similar <text file>
-    uv run cortex.py pairs [--all]
+    uv run cortex.py store  <source-id> [--file PATH] [--more]    # a source's text into its extract, from the file or stdin
+    uv run cortex.py store  <source-id> --compare [--file PATH]   # a second copy: which stored passages it lacks
+    uv run cortex.py check  [--strict]
+    uv run cortex.py claims [--status S] [--grep TEXT] [--from TEXT] [--unplaced]
+    uv run cortex.py links  <node>
 
-It reads the files and decides nothing about content: whether a claim is worth writing, whether a
-page says what its claims say and whether a question is answered are judgments, and stay with the agent.
+It does what can be decided exactly: a link leads somewhere, a claim names a source and a place in it,
+quoted words are in the stored text, a stored text was not edited. Everything that needs judgment
+(what is worth a claim, whether a source carries it, how strong a basis is, what a page should say)
+is an agent's work and is not attempted here.
 Run it from the folder that contains the cortex. Files whose name starts with "_" are templates.
 """
 
 import argparse
+import datetime
 import os
 import re
 import subprocess
@@ -27,23 +28,40 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ANCHORS = ("quote", "experiment", "stated")
-CLAIM_STATUS = ("provisional", "confirmed", "withdrawn")
-VERIFIED = ("pass", "partial", "fail", "unchecked")
+STATUS = ("draft", "checked", "withdrawn")
+TEXT_HEADING = "## Text"
 
 SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9.-]*$")
 LINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
-ITEM_RE = re.compile(r"^\s*[-*]\s*([a-z_]+)::\s*(.*)$")
 QUOTE_LINE_RE = re.compile(r"^\s*>\s?(.*)$")
 OMISSION_RE = re.compile(r"\[\s*(?:\.\.\.|…)\s*\]|…")
-TYPOGRAPHY = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "‐": "-", "‑": "-"})
+TYPOGRAPHY = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "‐": "-", "‑": "-",
+                            "־": "-", "״": '"', "׳": "'"})
+
+EXTRACT_STUB = """---
+type: source
+kind:
+origin:
+published:
+captured: {today}
+location:
+version:
+read:
+route:
+---
+# {source_id}
+
+## Notes
+
+{heading}
+"""
 
 
 @dataclass
-class Evidence:
-    kind: str
-    rest: str
-    quotes: list = field(default_factory=list)  # one string per blockquote under the item
+class BasisItem:
+    target: str                    # the [[source]] the item names
+    place: str                     # the rest of the line: where in the source, and what it says there
+    quotes: list = field(default_factory=list)
 
 
 @dataclass
@@ -52,18 +70,18 @@ class Node:
     rel: str                       # path inside the cortex, without ".md"
     meta: dict
     title: str
-    text: str                      # body with code spans and blocks removed (for links)
+    text: str                      # body with code removed (for links)
     lines: list                    # raw body lines
-    evidence: list = field(default_factory=list)
-    relations: list = field(default_factory=list)  # (relation name, rest of the line)
+    basis: list = field(default_factory=list)
+    basis_words: str = ""          # what the Basis section says in words, outside its list
+    sections: dict = field(default_factory=dict)
 
     @property
     def kind(self) -> str:
         return self.meta.get("type", "")
 
 
-def read_node(path: Path, root: Path) -> Node:
-    raw = path.read_text(encoding="utf-8")
+def read_meta(raw: str) -> tuple:
     meta, body = {}, raw
     if raw.startswith("---\n") and "\n---" in raw[4:]:
         head, body = raw[4:].split("\n---", 1)
@@ -71,6 +89,11 @@ def read_node(path: Path, root: Path) -> Node:
             if ":" in line and not line.lstrip().startswith("#"):
                 key, value = line.split(":", 1)
                 meta[key.strip()] = value.split(" #", 1)[0].strip().strip("\"'")
+    return meta, body
+
+
+def read_node(path: Path, root: Path) -> Node:
+    meta, body = read_meta(path.read_text(encoding="utf-8"))
     body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)  # template hints left in a node are not content
     lines = body.splitlines()
     title = next((l[2:].strip() for l in lines if l.startswith("# ")), "")
@@ -78,56 +101,80 @@ def read_node(path: Path, root: Path) -> Node:
     text = re.sub(r"`[^`\n]*`", "", text)
     node = Node(path, path.relative_to(root).with_suffix("").as_posix(), meta, title, text, lines)
 
-    current, in_code, in_quote = None, False, False
+    section, current, in_code, in_quote, words = "", None, False, False, []
     for line in lines:
         if line.lstrip().startswith("```"):
             in_code = not in_code
         if in_code:
             continue
-        item = ITEM_RE.match(line)
-        if item:
-            name, rest = item.group(1), item.group(2).strip()
-            if name in ANCHORS:
-                current = Evidence(name, rest)
-                node.evidence.append(current)
-            else:
-                node.relations.append((name, rest))
-                current = None
-            in_quote = False
+        if line.startswith("## "):
+            section, current = line[3:].strip().lower(), None
+            node.sections[section] = ""
+            continue
+        if section:
+            node.sections[section] += line + "\n"
+        if section != "basis":
             continue
         quoted = QUOTE_LINE_RE.match(line)
-        if quoted and current is not None and current.kind == "quote":
+        if quoted and current is not None:
             if not in_quote:
-                current.quotes.append("")  # each blockquote under the item is checked as one quote
+                current.quotes.append("")  # each blockquote under an item is checked as one quote
             current.quotes[-1] += " " + quoted.group(1)
-        in_quote = bool(quoted)
-    for ev in node.evidence:
-        ev.quotes = [q.strip() for q in ev.quotes if q.strip()]
+            in_quote = True
+            continue
+        in_quote = False
+        link = LINK_RE.search(line)
+        if re.match(r"^\s*[-*]\s", line) and link:
+            current = BasisItem(link.group(1).strip(), (line[:link.start()] + line[link.end():]).strip())
+            node.basis.append(current)
+        elif line.strip():
+            words.append(line.strip())
+            current = None
+    for item in node.basis:
+        item.quotes = [q.strip() for q in item.quotes if q.strip()]
+    node.basis_words = " ".join(words)
     return node
 
 
+def split_extract(raw: str) -> tuple:
+    """An extract in its two parts: (header and notes, which are ours; the source's text, or None when none is stored)."""
+    lines = raw.split("\n")
+    for i, line in enumerate(lines):
+        if line.strip() == TEXT_HEADING:
+            return "\n".join(lines[:i]), "\n".join(lines[i + 1:])
+    return raw, None
+
+
 class Cortex:
-    def __init__(self, cortex: Path, sources: Path | None, also: list):
+    def __init__(self, cortex: Path, sources: Path | None):
         self.root = cortex.resolve()
         if not self.root.is_dir():
             sys.exit(f"[ERROR] No cortex folder at {cortex}. Run from the folder that contains it, or pass --cortex.")
         inside, beside = self.root / "sources", self.root.parent / "sources"
         self.sources = sources.resolve() if sources else (inside if inside.is_dir() else beside)
-        self.also = [Path(a).resolve() for a in also]
-        stored = (self.sources / "raw", self.sources / "text")  # what a source says, not something the cortex wrote
+        self.extracts = self.sources / "extract"
         files = sorted(p for p in self.root.rglob("*.md")
                        if not any(part.startswith(("_", ".")) for part in p.relative_to(self.root).parts)
-                       and not any(p.is_relative_to(d) for d in stored))
+                       and not p.is_relative_to(self.sources))
         self.nodes = [read_node(p, self.root) for p in files]
         self.by_path = {n.path: n for n in self.nodes}
 
     def claims(self) -> list:
         return [n for n in self.nodes if n.kind == "claim"]
 
+    def extract_files(self) -> list:
+        if not self.extracts.is_dir():
+            return []
+        return sorted(p for p in self.extracts.glob("*.md") if not p.name.startswith("_"))
+
     def resolve(self, target: str) -> Path | None:
-        """Where a [[target]] leads: a file or folder in the cortex, beside it, or in an --also folder."""
+        """Where a [[target]] leads: a source's extract, or a file or folder in the cortex or beside it."""
         target = target.strip().removesuffix(".md")
-        for base in (self.root, self.root.parent, self.sources.parent, *self.also):
+        if target.startswith("sources/"):
+            extract = self.extracts / (target.split("/", 1)[1].removeprefix("extract/") + ".md")
+            if extract.exists():
+                return extract.resolve()
+        for base in (self.root, self.root.parent, self.sources.parent):
             for candidate in (base / f"{target}.md", base / target):
                 if candidate.exists():
                     return candidate.resolve()
@@ -143,29 +190,18 @@ class Cortex:
             found.append((target.strip(), self.resolve(target)))
         return found
 
-    def source_files(self, target: str) -> list:
-        """A source's stored text: the files `store` wrote to sources/text/ under its id (<id>.md, <id>--<part>.md).
-        The note is not one of them: it is the agent's description of the source, not the source's words."""
-        stem = Path(target.strip().removesuffix(".md")).name
-        text_dir = self.sources / "text"
-        if not text_dir.is_dir():
-            return []
-        return [p for p in sorted(text_dir.iterdir())
-                if p.is_file() and (p.stem == stem or p.stem.startswith(stem + "--"))]
-
-    def note_meta(self, target: str) -> dict:
-        note = self.resolve(target)
-        return read_node(note, note.parent).meta if note and note.is_file() else {}
-
-    def source_text(self, target: str) -> str | None:
-        files = self.source_files(target)
-        return "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in files) if files else None
+    def placed(self) -> set:
+        """Claims that something other than a claim links to: a page, a question, a row of a table."""
+        claim_paths = {c.path for c in self.claims()}
+        return {path for node in self.nodes if node.kind != "claim"
+                for _, path in self.links_of(node) if path in claim_paths}
 
 
 def squash(text: str) -> str:
-    """Text reduced to what must match: no whitespace, hyphens, emphasis marks, case or typography."""
-    text = unicodedata.normalize("NFKC", text).translate(TYPOGRAPHY).lower()
-    return re.sub(r"[\s\-*_`]+", "", text)
+    """Text reduced to what must match: no whitespace, hyphens, emphasis marks, case, typography, accents or niqqud."""
+    text = unicodedata.normalize("NFKD", text).translate(TYPOGRAPHY)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return re.sub(r"[\s\-*_`]+", "", text.lower())
 
 
 def quote_found(quote: str, source: str) -> bool:
@@ -181,95 +217,72 @@ def quote_found(quote: str, source: str) -> bool:
     return True
 
 
-def quote_lines(quote: str, text: str) -> tuple | None:
-    """First and last line (0-based) of the text that the quote covers, or None when it is not there."""
-    lines, starts, haystack = text.splitlines(), [], ""
-    for line in lines:
-        starts.append(len(haystack))
-        haystack += squash(line)
-    line_at = lambda pos: max(i for i, start in enumerate(starts) if start <= pos)
-    first, position = None, 0
-    for segment in OMISSION_RE.split(quote):
-        needle = squash(segment)
-        if not needle:
-            continue
-        position = haystack.find(needle, position)
-        if position < 0:
-            return None
-        first = line_at(position) if first is None else first
-        position += len(needle)
-    return None if first is None else (first, line_at(position - 1))
+def text_edits(cx: Cortex) -> list:
+    """Extracts whose stored text is no longer what was first committed plus what was appended. Git is the record."""
+    if not cx.extracts.is_dir():
+        return []
+    git = lambda *args: subprocess.run(["git", *args], cwd=cx.extracts, capture_output=True, text=True, check=False)
+    if git("rev-parse", "--is-inside-work-tree").returncode != 0:
+        return []
+    prefix = git("rev-parse", "--show-prefix").stdout.strip()
+    touched = set(git("log", "--diff-filter=MD", "--format=", "--name-only", "--relative", "--", ".").stdout.split())
+    touched |= set(git("diff", "--name-only", "--relative", "HEAD", "--", ".").stdout.split())
+    edited = []
+    for name in sorted(touched):
+        added = git("log", "--diff-filter=A", "--format=%H", "--", name).stdout.split()
+        if not added:
+            continue  # not committed yet
+        first = split_extract(git("show", f"{added[-1]}:{prefix}{name}").stdout)[1]
+        if first is None or not first.strip():
+            continue  # no text was stored when it was first committed (a lead)
+        path = cx.extracts / name
+        now = split_extract(path.read_text(encoding="utf-8"))[1] if path.exists() else None
+        if now is None or not now.startswith(first.rstrip("\n")):
+            edited.append(name)
+    return edited
 
 
-def not_obtained(meta: dict) -> bool:
-    return meta.get("read", "").startswith("not obtained")
-
-
-def waiting(claim: Node) -> bool:
-    """A live quoted claim that no blind verifier has judged yet: what `pairs` shows and `check` counts."""
-    return (claim.meta.get("status") != "withdrawn" and claim.meta.get("verified", "unchecked") == "unchecked"
-            and any(ev.kind == "quote" and ev.quotes for ev in claim.evidence))
-
-
-def check_claim(cx: Cortex, node: Node, errors: list, review: list) -> None:
+def check_claim(cx: Cortex, node: Node, errors: list) -> None:
     status = node.meta.get("status", "")
-    if status not in CLAIM_STATUS:
-        errors.append(f"{node.rel}: status '{status}' is not one of {', '.join(CLAIM_STATUS)}")
-    verified = node.meta.get("verified")
-    if verified is not None and verified not in VERIFIED:
-        errors.append(f"{node.rel}: verified '{verified}' is not one of {', '.join(VERIFIED)}")
-    if verified == "fail" and status != "withdrawn":
-        errors.append(f"{node.rel}: verified: fail, so the evidence does not carry the sentence; "
-                      "delete it if it never passed verification, withdraw it if it did")
-    if verified == "partial" and status != "withdrawn":
-        review.append(f"{node.rel}: verified: partial, so the sentence says more than its evidence; "
-                      "narrow it in place, set it back to unchecked and verify again")
+    if status not in STATUS:
+        errors.append(f"{node.rel}: status '{status}' is not one of {', '.join(STATUS)}")
     if not node.title:
         errors.append(f"{node.rel}: no '# ' title; the title is the claim's sentence")
-    if not node.evidence:
-        errors.append(f"{node.rel}: no evidence item (expected one of: {', '.join(a + '::' for a in ANCHORS)})")
-
-    for ev in node.evidence:
-        if ev.kind == "quote":
-            target = LINK_RE.search(ev.rest)
-            if not target:
-                errors.append(f"{node.rel}: quote:: names no [[source]]")
+    if not node.basis:
+        errors.append(f"{node.rel}: its Basis names no source (a list item with a [[source]] and the place in it)")
+    elif not node.basis_words:
+        errors.append(f"{node.rel}: its Basis lists sources and does not say, in words, how strong they are together")
+    for item in node.basis:
+        if len(re.sub(r"[\W_]+", "", item.place)) < 2:
+            errors.append(f"{node.rel}: names [[{item.target}]] and no place in it (section, page, minute, record)")
+        path = cx.resolve(item.target)
+        if path is None or not path.is_file():
+            continue  # a link that leads nowhere is reported once, with the links
+        raw = path.read_text(encoding="utf-8", errors="replace")
+        if path.is_relative_to(cx.extracts):
+            if read_meta(raw)[0].get("read", "").startswith("not obtained"):
+                errors.append(f"{node.rel}: rests on [[{item.target}]], whose text was not obtained; a lead yields no claims")
                 continue
-            source = cx.source_text(target.group(1))
-            if not_obtained(cx.note_meta(target.group(1))):
-                errors.append(f"{node.rel}: quotes [[{target.group(1)}]], whose text was not obtained; a lead yields no claims")
-            elif source is None:
-                errors.append(f"{node.rel}: [[{target.group(1)}]] has no stored text in sources/text/ "
-                              "(store what was fetched with `cortex.py store`)")
-            elif not ev.quotes:
-                errors.append(f"{node.rel}: quote:: from [[{target.group(1)}]] has no quoted words under it")
-            else:
-                for quote in ev.quotes:
-                    if not quote_found(quote, source):
-                        errors.append(f"{node.rel}: quoted words are not in [[{target.group(1)}]]: \"{quote[:70]}...\"")
-        elif ev.kind == "experiment":
-            if not re.search(r"\bround\s+\d+", ev.rest) or not re.search(r"@\s*`?[0-9a-f]{7,40}\b", ev.rest):
-                errors.append(f"{node.rel}: experiment:: needs a round and a commit (`<name>` round <n> @ `<sha>`)")
-            name = re.match(r"`([^`]+)`|(\S+)", ev.rest)
-            name = (name.group(1) or name.group(2)) if name else ""
-            if cx.also and name and not any((base / name).exists() for base in cx.also):
-                review.append(f"{node.rel}: experiment '{name}' is not in {', '.join(a.name for a in cx.also)}")
-        elif ev.kind == "stated":
-            if not re.search(r"\d{4}-\d{2}-\d{2}", ev.rest):
-                errors.append(f"{node.rel}: stated:: needs who said it and a date (YYYY-MM-DD)")
-
-    explained = any(name == "withdrawn" and rest for name, rest in node.relations)
+            raw = split_extract(raw)[1]
+            if raw is None and item.quotes:
+                errors.append(f"{node.rel}: quotes [[{item.target}]], which has no stored text (`cortex.py store`)")
+                continue
+        for quote in item.quotes:
+            if not quote_found(quote, raw or ""):
+                errors.append(f"{node.rel}: quoted words are not in [[{item.target}]]: \"{quote[:70]}...\"")
+    explained = bool(node.sections.get("withdrawn", "").strip())
     if status == "withdrawn" and not explained:
-        errors.append(f"{node.rel}: withdrawn, with no 'withdrawn::<why, and after what>' line")
+        errors.append(f"{node.rel}: withdrawn, with no '## Withdrawn' section saying when and why")
     if status != "withdrawn" and explained:
-        errors.append(f"{node.rel}: has a withdrawn:: line but status is '{status}'")
+        errors.append(f"{node.rel}: has a '## Withdrawn' section but status is '{status}'")
 
 
 def cmd_check(cx: Cortex, args: argparse.Namespace) -> None:
     errors, review = [], []
     claim_paths = {n.path: n for n in cx.claims()}
-    index = next((n for n in cx.nodes if n.rel == "index"), None)
-    indexed = {path for _, path in cx.links_of(index)} if index else set()
+    indexes = [n for n in cx.nodes if n.rel == "index" or n.kind == "index"]
+    indexed = {path for index in indexes for _, path in cx.links_of(index)}
+    used_sources = set()
 
     for node in cx.nodes:
         links = cx.links_of(node)
@@ -277,39 +290,34 @@ def cmd_check(cx: Cortex, args: argparse.Namespace) -> None:
             if path is None:
                 errors.append(f"{node.rel}: [[{target}]] leads nowhere")
         if node.kind == "claim":
-            check_claim(cx, node, errors, review)
+            check_claim(cx, node, errors)
+            used_sources |= {cx.resolve(item.target) for item in node.basis}
             continue
-        if not node.kind or node.kind == "source":
-            continue  # routing pages (index, profile, log) and source notes carry no claims of their own
-
-        cited = [claim_paths[p] for _, p in links if p in claim_paths]
+        if not node.kind:
+            continue  # the profile, the root index, a log, a table: they route, and are not listed anywhere
         answered = node.meta.get("status") == "answered"  # an answered question keeps the claims it was about
-        for claim in cited:
-            if claim.meta.get("status") == "withdrawn" and not answered:
-                review.append(f"{node.rel}: cites withdrawn claim {claim.rel}")
-        if index and node.path not in indexed:
-            review.append(f"{node.rel}: not in index.md")
+        for _, path in links:
+            claim = claim_paths.get(path)
+            if claim is not None and claim.meta.get("status") == "withdrawn" and not answered:
+                review.append(f"{node.rel}: rests on withdrawn claim {claim.rel}")
+        if indexes and node.path not in indexed:
+            review.append(f"{node.rel}: in no index")
 
-    # Sources: a stored original or its extracted text never changes once committed, and a source
-    # that no claim quotes is the backlog of `add`.
-    if cx.sources.is_dir():
-        changed = subprocess.run(["git", "diff", "--name-only", "--relative", "--diff-filter=MDR", "HEAD", "--", "raw", "text"],
-                                 cwd=cx.sources, capture_output=True, text=True, check=False)
-        if changed.returncode == 0:
-            errors += [f"sources/{name}: changed or removed after it was committed; sources are never edited"
-                       for name in changed.stdout.splitlines() if name.strip()]
-        quoted = {Path(target.group(1).strip().removesuffix(".md")).name
-                  for claim in cx.claims() for ev in claim.evidence
-                  if ev.kind == "quote" and (target := LINK_RE.search(ev.rest))}
-        for note in sorted(cx.sources.glob("*.md")):
-            if note.name.startswith("_") or note.stem in quoted:
-                continue
-            if not_obtained(read_node(note, note.parent).meta):
-                review.append(f"sources/{note.stem}: text not obtained; a lead, to `add` when a route to its text works")
-            elif not cx.source_files(note.stem):
-                review.append(f"sources/{note.stem}: no stored text in sources/text/ and no claim quotes it")
-            else:
-                review.append(f"sources/{note.stem}: no claim quotes it yet")
+    errors += [f"sources/extract/{name}: its stored text was changed or removed; a stored text is only added to"
+               for name in text_edits(cx)]
+    for path in cx.extract_files():
+        if path.resolve() in used_sources:
+            continue
+        meta = read_meta(path.read_text(encoding="utf-8", errors="replace"))[0]
+        if meta.get("read", "").startswith("not obtained"):
+            review.append(f"sources/{path.stem}: text not obtained; a lead, to `add` when a route to its text works")
+        else:
+            review.append(f"sources/{path.stem}: no claim rests on it yet")
+
+    live = [c for c in cx.claims() if c.meta.get("status") != "withdrawn"]
+    placed = cx.placed()
+    unplaced = [c for c in live if c.path not in placed]
+    drafts = [c for c in live if c.meta.get("status") == "draft"]
 
     for line in errors:
         print(f"ERROR   {line}")
@@ -319,36 +327,35 @@ def cmd_check(cx: Cortex, args: argparse.Namespace) -> None:
     for claim in cx.claims():
         counts[claim.meta.get("status", "?")] = counts.get(claim.meta.get("status", "?"), 0) + 1
     by_status = ", ".join(f"{n} {s}" for s, n in sorted(counts.items())) or "none"
-    pages = sum(1 for n in cx.nodes if n.kind and n.kind not in ("claim", "source"))
-    pending = sum(1 for claim in cx.claims() if waiting(claim))
-    print(f"{len(cx.claims())} claim(s) ({by_status}), {pages} typed page(s): {len(errors)} error(s), {len(review)} to review.")
-    print(f"{pending} quoted claim(s) wait for blind verification"
-          + (": a fresh agent judges them from `cortex.py pairs` alone (cortex skill, Verify)." if pending else "."))
+    typed = sum(1 for n in cx.nodes if n.kind and n.kind != "claim")
+    print(f"{len(cx.claims())} claim(s) ({by_status}), {typed} page(s) and question(s), {len(cx.extract_files())} source(s): "
+          f"{len(errors)} error(s), {len(review)} to review.")
+    print(f"{len(drafts)} draft claim(s) wait for a second agent (cortex skill, Verify).")
+    print(f"{len(unplaced)} claim(s) are in no page or question yet (`claims --unplaced`); `consolidate` places them.")
     if errors or (args.strict and review):
         sys.exit(1)
 
 
 def cmd_claims(cx: Cortex, args: argparse.Namespace) -> None:
+    placed = cx.placed() if args.unplaced else set()
     rows = []
     for claim in sorted(cx.claims(), key=lambda n: (n.meta.get("created", ""), n.rel)):
-        kinds = sorted({ev.kind for ev in claim.evidence})
-        origin = "; ".join(ev.rest for ev in claim.evidence)
+        origin = "; ".join(f"{item.target} {item.place}" for item in claim.basis)
         if args.status and claim.meta.get("status") != args.status:
             continue
-        if args.anchor and args.anchor not in kinds:
+        if args.unplaced and (claim.path in placed or claim.meta.get("status") == "withdrawn"):
             continue
         if args.origin and args.origin.lower() not in origin.lower():
             continue
         haystack = f"{claim.title} {claim.meta.get('description', '')} {claim.rel}".lower()
         if args.grep and args.grep.lower() not in haystack:
             continue
-        rows.append((claim.meta.get("status", "?"), claim.meta.get("verified", "-"), ",".join(kinds) or "-",
-                     claim.meta.get("created", "-"), claim.rel, claim.title))
+        rows.append((claim.meta.get("status", "?"), claim.meta.get("created", "-"), str(len(claim.basis)), claim.rel, claim.title))
     if not rows:
         print("No claims match.")
         return
-    print("| status | verified | anchor | created | file | claim |")
-    print("|---|---|---|---|---|---|")
+    print("| status | created | sources | file | claim |")
+    print("|---|---|---|---|---|")
     for row in rows:
         print("| " + " | ".join(row) + " |")
     print(f"\n{len(rows)} claim(s).")
@@ -356,85 +363,25 @@ def cmd_claims(cx: Cortex, args: argparse.Namespace) -> None:
 
 def cmd_links(cx: Cortex, args: argparse.Namespace) -> None:
     path = cx.resolve(args.node)
-    node = cx.by_path.get(path) if path else None
-    if node is None:
-        sys.exit(f"[ERROR] '{args.node}' is not a node of this cortex.")
-    status = f" [{node.meta['status']}]" if node.meta.get("status") else ""
-    print(f"{node.rel}{status}: {node.title}\n\nPoints to:")
-    for target, resolved in cx.links_of(node):
-        other = cx.by_path.get(resolved)
-        note = f" [{other.meta['status']}]" if other is not None and other.meta.get("status") else ""
-        print(f"  [[{target}]]{note}" + ("" if resolved else "  (leads nowhere)"))
+    if path is None:
+        sys.exit(f"[ERROR] '{args.node}' is not a node or a source of this cortex.")
+    node = cx.by_path.get(path)
+    if node is not None:
+        status = f" [{node.meta['status']}]" if node.meta.get("status") else ""
+        print(f"{node.rel}{status}: {node.title}\n\nPoints to:")
+        for target, resolved in cx.links_of(node):
+            other = cx.by_path.get(resolved)
+            note = f" [{other.meta['status']}]" if other is not None and other.meta.get("status") else ""
+            print(f"  [[{target}]]{note}" + ("" if resolved else "  (leads nowhere)"))
+    else:
+        print(f"{args.node} (not a node of the cortex: a source, or a file beside it)")
     print("\nPointed to by:")
     for other in cx.nodes:
         if other is node:
             continue
         for line in other.lines:
-            if any(cx.resolve(t) == node.path for t in LINK_RE.findall(line)):
+            if any(cx.resolve(t) == path for t in LINK_RE.findall(line)):
                 print(f"  {other.rel}: {line.strip()[:140]}")
-
-
-STOPWORDS = set("""about above after again also another because been before being between both cannot could does doing
-down during each from further have having here into itself more most only other over same should some such than that
-their them then there these they this those through under until very were what when where which while will with would
-your using used based show shows shown figure table section paper results result model models""".split())
-
-
-def cmd_similar(cx: Cortex, args: argparse.Namespace) -> None:
-    """Claims and pages that share the most frequent words of a text: what to read before writing from it."""
-    words = re.findall(r"[a-z][a-z0-9]{3,}", args.file.read_text(encoding="utf-8", errors="replace").lower())
-    counts = {}
-    for word in words:
-        if word not in STOPWORDS:
-            counts[word] = counts.get(word, 0) + 1
-    top = sorted(counts, key=lambda w: (-counts[w], w))[:40]
-    scored = []
-    for node in cx.nodes:
-        if not node.kind or node.kind == "source":
-            continue
-        text = f"{node.title} {node.meta.get('description', '')}".lower()
-        shared = [w for w in top if re.search(rf"\b{re.escape(w)}", text)]
-        if len(shared) >= 2:
-            scored.append((len(shared), node, shared))
-    if not scored:
-        print("Nothing in the cortex shares this text's main words.")
-        return
-    for count, node, shared in sorted(scored, key=lambda item: (-item[0], item[1].rel))[:args.top]:
-        print(f"{count:>2}  {node.rel} [{node.meta.get('status', '-')}]  {node.title}\n      shares: {', '.join(shared[:8])}")
-
-
-def cmd_pairs(cx: Cortex, args: argparse.Namespace) -> None:
-    """For a blind verifier: each claim's sentence, its quoted words and the source text around them. Nothing else."""
-    shown = 0
-    for claim in cx.claims():
-        quotes = [ev for ev in claim.evidence if ev.kind == "quote" and ev.quotes]
-        if not quotes or not (args.all or waiting(claim)):
-            continue
-        shown += 1
-        print(f"=== {claim.rel}\nSTATEMENT: {claim.title}")
-        for ev in quotes:
-            target = LINK_RE.search(ev.rest)
-            for quote in ev.quotes:
-                print(f"QUOTE: {quote}")
-                for path in (cx.source_files(target.group(1)) if target else []):
-                    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-                    span = quote_lines(quote, "\n".join(lines))
-                    if span:
-                        a, b = max(0, span[0] - args.context), min(len(lines), span[1] + 1 + args.context)
-                        print(f"SOURCE CONTEXT ({path.name}, lines {a + 1}-{b}):")
-                        print("\n".join("    " + line for line in lines[a:b]))
-                        break
-                else:
-                    print("SOURCE CONTEXT: the quoted words were not found in the stored text")
-        print()
-    if not shown:
-        print("No quoted claims are waiting for verification.")
-        return
-    print("Judge each claim from what is printed here and nothing else:\n"
-          "  pass     the text states or clearly entails the sentence\n"
-          "  partial  the sentence says more, or is surer, than the text\n"
-          "  fail     the text does not support the sentence\n"
-          "Answer one line per claim: file, verdict, a short reason.")
 
 
 def read_input(path: Path | None) -> str:
@@ -443,7 +390,7 @@ def read_input(path: Path | None) -> str:
 
 
 def passages(text: str) -> list:
-    """The stored text in passages: blank-line separated blocks, each heading a passage of its own, omissions dropped."""
+    """A text in passages: blank-line separated blocks, each heading a passage of its own, omissions dropped."""
     found, block = [], []
     for line in text.splitlines() + [""]:
         heading = re.match(r"^\s*#+\s*(.*)$", line)
@@ -459,78 +406,71 @@ def passages(text: str) -> list:
 
 
 def cmd_store(cx: Cortex, args: argparse.Namespace) -> None:
-    """Store a source's text exactly as a route delivered it, or compare the stored text with a second copy."""
-    if not SOURCE_ID_RE.match(args.source_id) or "--" in args.source_id:
+    """Put a source's text into its extract exactly as a route delivered it, or compare it with a second copy."""
+    if not SOURCE_ID_RE.match(args.source_id):
         sys.exit(f"[ERROR] '{args.source_id}' is not a source id: lowercase kebab-case, as in [[sources/<source-id>]].")
+    target = cx.extracts / f"{args.source_id}.md"
+    existing = target.read_text(encoding="utf-8") if target.exists() else None
+    stored = split_extract(existing)[1] if existing is not None else None
     if args.compare:
-        stored = cx.source_files(args.source_id)
-        if not stored:
-            sys.exit(f"[ERROR] Nothing is stored for {args.source_id} in {cx.sources / 'text'}.")
-        second = read_input(args.file)
-        missing = [(path.name, passage) for path in stored
-                   for passage in passages(path.read_text(encoding="utf-8")) if not quote_found(passage, second)]
-        for name, passage in missing:
-            print(f"NOT IN THE SECOND COPY  {name}: \"{passage[:90]}...\"")
-        total = sum(len(passages(path.read_text(encoding="utf-8"))) for path in stored)
-        print(f"{total - len(missing)} of {total} stored passage(s) found in the second copy.")
+        if not stored or not stored.strip():
+            sys.exit(f"[ERROR] No text is stored for {args.source_id} in {target}.")
+        second, parts = read_input(args.file), passages(stored)
+        missing = [p for p in parts if not quote_found(p, second)]
+        for passage in missing:
+            print(f"NOT IN THE SECOND COPY  \"{passage[:90]}...\"")
+        print(f"{len(parts) - len(missing)} of {len(parts)} stored passage(s) found in the second copy.")
         if missing:
             sys.exit(1)
         return
-    if args.part and not SOURCE_ID_RE.match(args.part):
-        sys.exit(f"[ERROR] '{args.part}' is not a part name: lowercase kebab-case.")
     text = read_input(args.file)
     if not text.strip():
         sys.exit("[ERROR] No text came in. Give --file, or pipe the text on standard input.")
-    name = args.source_id + (f"--{args.part}" if args.part else "")
-    target = cx.sources / "text" / f"{name}.md"
-    if target.exists():
-        sys.exit(f"[ERROR] {target} exists, and stored text is never edited. "
-                 "Store more of the same source with --part <name>.")
+    text = text if text.endswith("\n") else text + "\n"
+    if stored is not None and stored.strip() and not args.more:
+        sys.exit(f"[ERROR] {target} already holds text, and a stored text is never edited. "
+                 "Add more of the same source with --more; a new version of the source gets its own source id.")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
-    print(f"Stored {len(text)} characters in {os.path.relpath(target)} ({len(passages(text))} passage(s)). "
-          "Record how it arrived in the source note's `route:`.")
+    if existing is None:
+        stub = EXTRACT_STUB.format(today=datetime.date.today().isoformat(), source_id=args.source_id, heading=TEXT_HEADING)
+        target.write_text(stub + text, encoding="utf-8")
+    elif stored is None:
+        target.write_text(existing.rstrip("\n") + f"\n\n{TEXT_HEADING}\n" + text, encoding="utf-8")
+    else:
+        target.write_text(existing.rstrip("\n") + "\n\n" + text, encoding="utf-8")
+    print(f"Stored {len(text)} characters in {os.path.relpath(target)} ({len(passages(text))} passage(s)), under '{TEXT_HEADING}'. "
+          "The header and the Notes above it are yours to write.")
 
 
 def main() -> None:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--cortex", type=Path, default=Path("cortex"), help="The cortex folder (default: ./cortex)")
     common.add_argument("--sources", type=Path, help="The sources folder (default: <cortex>/sources, else beside the cortex)")
-    common.add_argument("--also", action="append", default=[], metavar="DIR",
-                        help="Another folder that links may point into, e.g. a lab's experiments/ (repeatable)")
-    parser = argparse.ArgumentParser(description="Mechanical checks of a cortex (stdlib only)")
+    parser = argparse.ArgumentParser(description="The exact part of keeping a cortex (stdlib only)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_store = sub.add_parser("store", parents=[common], help="Store a source's fetched text unchanged (from --file or stdin)")
+    p_store = sub.add_parser("store", parents=[common], help="Put a source's text into its extract unchanged (from --file or stdin)")
     p_store.add_argument("source_id", help="The source id, as in [[sources/<source-id>]]")
     p_store.add_argument("--file", type=Path, help="Read the text from this file instead of standard input")
-    p_store.add_argument("--part", metavar="NAME", help="Store more text of an already stored source as <source-id>--<NAME>.md")
+    p_store.add_argument("--more", action="store_true", help="Append more text of a source whose extract already holds text")
     p_store.add_argument("--compare", action="store_true",
                          help="Read a second copy instead, and list the stored passages it does not contain")
 
-    p_check = sub.add_parser("check", parents=[common], help="Validate claims, anchors and links; list what a review should look at")
+    p_check = sub.add_parser("check", parents=[common], help="Links, the form of claims, quoted words, stored texts; and what waits")
     p_check.add_argument("--strict", action="store_true", help="Fail on the review items too")
 
     p_claims = sub.add_parser("claims", parents=[common], help="List claims, filtered")
-    p_claims.add_argument("--status", choices=CLAIM_STATUS)
-    p_claims.add_argument("--anchor", choices=ANCHORS)
-    p_claims.add_argument("--from", dest="origin", metavar="TEXT", help="A source id or an experiment name in the evidence")
+    p_claims.add_argument("--status", choices=STATUS)
     p_claims.add_argument("--grep", metavar="TEXT", help="A word in the claim, its description or its file name")
+    p_claims.add_argument("--from", dest="origin", metavar="TEXT", help="A source id, or a word in the place a claim names")
+    p_claims.add_argument("--unplaced", action="store_true", help="Only live claims that no page or question links to")
 
     p_links = sub.add_parser("links", parents=[common], help="What a node points to and what points to it")
-    p_links.add_argument("node", help="A node, as in a link: claims/<name>, pages/<name>, or just <name>")
-
-    p_similar = sub.add_parser("similar", parents=[common], help="Claims and pages closest to a text file: read them before writing from it")
-    p_similar.add_argument("file", type=Path, help="The extracted text of a source")
-    p_similar.add_argument("--top", type=int, default=15)
-
-    p_pairs = sub.add_parser("pairs", parents=[common], help="Sentence, quote and source context of each unverified claim, for a blind verifier")
-    p_pairs.add_argument("--all", action="store_true", help="Every quoted claim, not only those still unchecked")
-    p_pairs.add_argument("--context", type=int, default=8, help="Lines of source shown before and after the quote (default 8)")
+    p_links.add_argument("node", help="A node or a source, as in a link: claims/<name>, pages/<name>, sources/<source-id>")
 
     args = parser.parse_args()
-    cx = Cortex(args.cortex, args.sources, args.also)
-    {"store": cmd_store, "check": cmd_check, "claims": cmd_claims, "links": cmd_links, "similar": cmd_similar, "pairs": cmd_pairs}[args.cmd](cx, args)
+    cx = Cortex(args.cortex, args.sources)
+    {"store": cmd_store, "check": cmd_check, "claims": cmd_claims, "links": cmd_links}[args.cmd](cx, args)
 
 
 if __name__ == "__main__":
