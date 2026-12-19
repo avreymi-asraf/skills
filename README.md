@@ -107,7 +107,7 @@ npx skills add avreymi-asraf/skills --agent claude-code cursor
 | [`project-agent-systems`](skills/project-agent-systems) | Builds project-local agent, skill, MCP, and memory setups across OpenCode, Copilot, and Codex without polluting global settings. |
 | [`scripts`](skills/scripts) | Guides creation of operational Python (uv / PEP 723) and JS scripts for AWS/CDN environments with security and session handling. |
 | [`tasks`](skills/tasks) | Task runner automation using Python-native `invoke` and `uv` inline PEP 723 dependencies to replace legacy Makefiles. |
-| [`testing`](skills/testing) | Decides what to test and how: a small set of meaningful tests at boundaries, connections and external interactions, running code directly instead of trivial unit tests. |
+| [`testing`](skills/testing) | Decides what to test and how: meaningful tests at boundaries, connections and external interactions, running code directly instead of trivial unit tests, and qualitative inspection of perceptual or generative inputs and outputs. |
 
 ---
 
